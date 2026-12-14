@@ -13,9 +13,8 @@ body {margin:0; background:#0f0e0d; color:var(--paper); font-family:Georgia,"Tim
 #stage {position:relative; isolation:isolate; width:min(100vw, 225dvh); height:min(100dvh, 77vw); overflow:hidden; container-type:size; background:#191612}
 #stage:fullscreen {width:100vw; height:100dvh}
 #arena {width:100%; height:100%; display:block; touch-action:none}
-#gameTitle {display:none; position:absolute; top:54%; left:50%; transform:translate(-50%,-50%); color:#251b16; font:bold 3.2cqw/1 Georgia,"Times New Roman",serif; text-transform:uppercase; white-space:nowrap; letter-spacing:.12em; padding-left:.12em; text-shadow:0 1px 5px #fff1d2; pointer-events:none}
+#gameTitle {display:none; position:absolute; top:54%; left:50%; transform:translate(-50%,-50%); color:#fff1cf; font:bold 3.25cqw/1 Georgia,"Times New Roman",serif; text-transform:uppercase; white-space:nowrap; letter-spacing:.12em; padding-left:.12em; text-shadow:0 2px 3px #170c09; pointer-events:none}
 #stage[data-state=ready] #gameTitle {display:block}
-#gameTitle::after {content:""; display:block; width:60%; height:2px; margin:.35em auto 0; background:linear-gradient(90deg, transparent,#a52614,transparent)}
 button {display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; color:inherit; background:transparent; font:inherit; cursor:pointer; touch-action:none}
 button:focus-visible {outline:2px solid #fff3c6; outline-offset:3px; box-shadow:0 0 0 4px #531404}
 button:active {transform:scale(.94)}
@@ -94,8 +93,6 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
 .selection {flex-direction:column; gap:.16cqw; line-height:1.14}
 .selection span {font:600 .83cqw/1.15 "Segoe UI",sans-serif; text-transform:uppercase; letter-spacing:.22em; padding-left:.22em; color:#e2b873}
 .selection b {font:600 1.44cqw/1.1 Georgia,"Times New Roman",serif; white-space:nowrap; letter-spacing:.025em}
-#stage[data-arena=ay] #gameTitle {color:#fff1d7; text-shadow:0 2px 3px #071420,0 1px 17px #08263b}
-#stage[data-arena=ay] #gameTitle::after {background:linear-gradient(90deg,transparent,#f2d099,transparent)}
 @media (pointer:coarse) {
  #startSlot {grid-template-columns:27cqw 32cqw 27cqw; gap:0 2cqw}
  .choice {height:6.9cqw}
@@ -178,6 +175,7 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
   
   
   
+  
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -221,13 +219,13 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
 <div><strong>Gök Gürültüsü</strong><span class="sequence"><kbd data-symbol="J">J</kbd><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd></span><span>Rakibin duruşuna en çok yüklenen seri.</span></div>
 <div><strong>Kırlangıç</strong><span class="sequence"><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd><kbd data-symbol="J">J</kbd></span><span>Hızlı bitirir ve bloktan hasar geçirir.</span></div>
 <div><strong>Yıldırım</strong><span class="sequence"><kbd data-symbol="R">R</kbd><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd></span><span>İleri atılır ve bloktan hasar geçirir.</span></div>
-<div><strong>Tutulma</strong><span class="sequence"><kbd data-symbol="K">K</kbd><kbd data-symbol="R">R</kbd></span><span>Son anda saptır. Altın işaret çıkınca ağır vur.</span></div></div>
+<div><strong>Tutulma</strong><span class="sequence"><kbd data-symbol="K">K</kbd><kbd data-symbol="R">R</kbd></span><span>Son anda saptır veya ayağınla kilitle. Ardından ağır vur.</span></div></div>
       <p>Bir darbe değdiğinde sıradaki tuşa bas. Küçük kıvılcımda devam et. Rakip saptırırsa savunmaya geç.</p>
     </section>
     <div id="guideText">
       <div class="info"><strong>Baskıyı sürdür</strong><span>Küçük kıvılcımda saldırıya devam et. Çift turuncu halka ve sert çınlama, rakibin saldırını saptırdığını gösterir. Savunmaya geç.</span></div>
       <div class="info"><strong>Ritmi yakala</strong><span>Darbe gelmeden hemen önce savun. Kusursuz saptırma seriyi keser. Rakip açık verdiğinde hafif ya da ağır vur.</span></div>
-      <div class="info"><strong>Tehlikeyi oku</strong><span>Kılıç yere inerse zıpla. Süpürme altından geçince tekrar zıplayıp karşılık ver. Kılıç yataysa ileri sıyrıl veya son anda saptır.</span></div>
+      <div class="info"><strong>Tehlikeyi oku</strong><span>Kılıç yere inerse zıpla. Süpürme altından geçince tekrar zıplayıp karşılık ver. Yatay saplamayı ileri sıyrılarak ayağınla kilitle. Rakip açık verdiğinde saldır.</span></div>
       <div class="info"><strong>Bitirici vuruş</strong><span>Hafif saldırıyı basılı tutarak saplama yap. Rakibin duruşu kırılıp kırmızı hedef çıkınca yakından saldır.</span></div>
       <div id="padGuide" class="padOnly">
         <div>Sol çubuk / Yön tuşları &nbsp; Hareket &emsp; <i aria-hidden="true" class="padKey ">RB</i> Hafif &emsp; <i class="padKey">RT</i> Ağır &emsp; <i aria-hidden="true" class="padKey ">LB</i> Savunma</div>
@@ -399,7 +397,16 @@ function swingDrawing(action) {
   const beat=age-lead;
   const travel=ARCS[arc];
   if(beat>=travel[0][0])return drawing(travel,beat);
-  const u=age/(lead+travel[0][0]);
+  // Short windups cannot fit a whole sequence of preparation drawings.
+  // Move straight to the nearest connecting pose instead of flashing through five.
+  const room=lead+travel[0][0];
+  if(room<.09) {
+    if(arc==="fall")return age<room*.5?10:12;
+    if(arc==="rise")return 15;
+    if(arc==="cross")return 17;
+    if(arc==="dive")return 24;
+  }
+  const u=age/room;
   switch(arc) {
     case "power": return u<.12?9:u<.25?10:u<.38?12:u<.6?11:3;
     case "fall": return u<.19?9:u<.43?10:u<.67?6:u<.88?12:11;
@@ -445,6 +452,10 @@ function currentDrawing(f,game,meeting) {
   const t=f.time;
   if(meeting && game.clash===meeting.contact) {
     const age=game.time-meeting.contact.at;
+    if(meeting.contact.kind==="punish" && age<.126 && !f.action && !f.moving && !f.y &&
+       (age<.001 || f.pose==="exposed" || f.pose==="guard" || f.pose==="idle")) {
+      return f===game.p?meeting.guard:meeting.attack;
+    }
     if(age<.001)return f===meeting.contact.attacker?meeting.attack:meeting.guard;
     if(f===meeting.contact.attacker && !f.action && f.pose==="repelled")
       return drawing(REBOUND,age);
@@ -453,9 +464,6 @@ function currentDrawing(f,game,meeting) {
       if(age<.087)return 6;
       if(age<.134 && f.pose==="idle")return 10;
     }
-  }
-  if(meeting && game.clash===meeting.contact && meeting.contact.kind==="punish" && game.time-meeting.contact.at<.105) {
-    return f===game.p?32:28;
   }
   if(f.action?.bounced) {
     const elapsed=f.action.age-f.action.lead;
@@ -468,8 +476,13 @@ function currentDrawing(f,game,meeting) {
     case "guard":
       if(f===game.b && t>.161)return t<.265?10:9;
       return t<.026?10:6;
-    case "dash":return t<.035?25:t<.073?23:t<.16?21:t<.204?18:t<.245?25:17;
-    case "exposed":return t<.045?13:t<.102?10:t<.27?7:t<.324?15:t<.56?16:17;
+    case "dash":
+      if(f.dash===f.face && t<=.235 && game.b.action?.arc==="pierce" &&
+         game.b.action.lead-game.b.action.age<.085 && !game.b.action.resolved && game.distance<278)return 32;
+      return t<.035?25:t<.073?23:t<.16?21:t<.204?18:t<.245?25:17;
+    case "exposed":
+      if(f.opening==="bind")return t<.126?29:t<.215?28:t<.46?5:t<.585?16:15;
+      return t<.045?13:t<.102?10:t<.27?7:t<.324?15:t<.56?16:17;
     case "hurt":return t<.16?7:t<.201?9:17;
     case "stunned":return t<.07?30:t<.35?31:8;
     case "heal": case "broken":
@@ -492,7 +505,7 @@ function currentDrawing(f,game,meeting) {
 function swordContact(contact) {
   const {attacker:a,defender:d}=contact;
   const aSide=a.face===1?0:1;
-  if(contact.kind==="punish")return {contact,attack:28,guard:32,x:d.x+70,y:-45,gap:0};
+  if(contact.kind==="punish")return {contact,attack:29,guard:18,x:d.x+73,y:-13,gap:0};
   let best;
   // Choose complementary drawings with a crossing inside both blades. At the
   // limits of range use the nearest points, including different jump heights.
@@ -518,13 +531,62 @@ function swordContact(contact) {
   return best;
 }
 
-if(typeof module!=="undefined") module.exports={currentDrawing,swordContact,BLADES,swingDrawing,bladeHit};
+// Sample the ink trail continuously between registered sword poses. A strike
+// still uses the painted segment for its active frames and for collision.
+function strokeGuide(side,action,n) {
+  const line=BLADES[side][n];
+  if(!action || !line || action.resolved)return line;
+  const t=action.age-action.lead,keys=ARCS[action.arc];
+  const i=keys.findIndex(([time])=>time>t);
+  if(i<1)return line;
+  const [start,from]=keys[i-1],[end,to]=keys[i];
+  const a=BLADES[side][from],b=BLADES[side][to];
+  if(!a || !b)return line;
+  const u=(t-start)/(end-start);
+  return a.map((v,k)=>v+(b[k]-v)*u);
+}
+
+// Keep the planted stance leg as the pivot. Windup and recovery carry weight
+// across the individual drawings, returning to exact registration at contact.
+function poseFlow(f,game) {
+  let sway=0,lean=0,lift=0;
+  const a=f.action,t=f.time,dir=f.face;
+  const wave=x=>Math.sin(Math.PI*Math.min(1,Math.max(0,x)));
+  if(a && !a.bounced) {
+    const ahead=a.lead-a.age;
+    const drive=a.arc==="pierce" || a.arc==="lunge";
+    const load=wave(a.age/a.lead);
+    const reach=wave(1-ahead/Math.min(.13,a.lead));
+    const weight=a.arc==="power" || a.heavy?1.3:1;
+    sway=dir*((drive?-14:-8)*load+4*reach)*weight;
+    lean=dir*(.032*reach-.043*load)*weight;
+    if(-ahead>a.active) {
+      const settle=wave((-ahead-a.active)/Math.max(.08,a.recovery-a.lead-a.active));
+      lean+=dir*.032*settle;sway+=dir*4*settle;
+    }
+  } else if(f.moving && !f.y) {
+    const cycle=f.step*Math.PI;
+    lift=4.8*Math.sin(cycle)**2;
+    sway=2.9*Math.sin(2*cycle)*f.moving;
+    lean=f.moving*(.019+.017*Math.cos(2*cycle));
+  } else if(f.pose==="guard") {
+    lean=dir*.021*wave(t/.175);
+  } else if(f.pose==="exposed" && f.opening==="bind") {
+    lean=dir*.066*wave(t/.43);
+    sway=dir*5*wave(t/.39);
+  } else if(!f.y && f.pose==="idle") {
+    lean=dir*.045*wave((game.time-f.landed)/.145);
+  }
+  return {sway,lean,lift};
+}
+
+if(typeof module!=="undefined") module.exports={currentDrawing,swordContact,BLADES,swingDrawing,bladeHit,strokeGuide,poseFlow};
 
 "use strict";
 
 // Attack data drives animation, collision windows and recovery for both sides.
 // Combat uses simulation seconds. Input, impact stops and transitions use real time.
-const FIGHT_PACE=.90;
+const FIGHT_PACE=.80;
 const collision=typeof module!=="undefined"?require("./motion.js"):{bladeHit};
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const ease=x=>clamp(x,0,1)**2*(3-2*clamp(x,0,1));
@@ -592,7 +654,7 @@ function fighter(x,face) {
     time:0,moving:0,step:0,landed:-1,flash:0,invincible:0,action:null};
 }
 function pose(f,name) {
-  f.pose=name; f.time=0; f.moving=0; f.action=null;
+  f.pose=name; f.time=0; f.moving=0; f.action=null; f.opening=null;
 }
 function travelStep(t,dt,duration) {
   return ease(t/duration)-ease((t-dt)/duration);
@@ -667,6 +729,12 @@ class Duel {
 
 
   get danger() {return this.move==="sweep" || this.move==="thrust"}
+
+  get pinning() {
+    const {p,b}=this;
+    return p.pose==="dash" && p.dash===p.face && p.time<=.235 &&
+      b.action?.name==="thrust" && !b.action.resolved && b.action.lead-b.action.age<.235;
+  }
 
   press(key) {
     if(this.state!=="playing" || this.mode!=="fight" || this.held.has(key))return;
@@ -790,7 +858,7 @@ class Duel {
     const a=p.action;
     Object.assign(a,{route:form.move?route:input,heavy:!!form.heavy,
       restore:form.restore||0,chip:form.chip||0,title:form.title,
-      end:!!form.end,perfectReply:exposed});
+      end:!!form.end,openingReply:exposed});
     if(a.heavy)this.notify(name==="eclipse"?"eclipse":"windHeavy",p,b);
   }
 
@@ -799,7 +867,7 @@ class Duel {
     this.routeUntil=this.time+(a.heavy ? .56 : .48);
     this.p.posture=Math.max(0,this.p.posture-(a.restore||0));
     this.technique={route:a.route,title:a.title,at:this.time,heavy:a.heavy,
-      counter:a.perfectReply,end:a.end,until:this.routeUntil};
+      counter:a.openingReply,end:a.end,until:this.routeUntil};
     if(a.title)this.notify("form",this.p,this.b);
     if(a.heavy)this.notify("weight",this.p,this.b);
   }
@@ -867,7 +935,8 @@ class Duel {
     const drive=a.travel>130 ? .189 : Math.min(.135,a.lead*.79);
     if(left<=drive && !a.resolved) {
       const step=travelStep(drive-left,dt,drive)*a.travel;
-      const amount=Math.max(0,Math.min(a.travelLeft,step,this.distance-165));
+      // Leave room between the fighters for the planted foot and low blade.
+      const amount=Math.max(0,Math.min(a.travelLeft,step,this.distance-(this.pinning?214:165)));
       f.x+=f.face*amount;
       a.travelLeft-=amount;
     }
@@ -1005,22 +1074,24 @@ class Duel {
     a.bounced=true;
     a.exposed=true;
     if(step) {
-      this.combo=[];
       pose(p,"guard");
       p.invincible=0;
     }
-    if(perfect) {
-      this.perfects++;
+    // Pinning the thrust cancels even a protected return cut. It is a
+    // counter opportunity in its own right, not a perfect guard statistic.
+    if(step || perfect) {
+      if(perfect)this.perfects++;
       this.combo=[];
       this.technique=null;
       this.pressure=0;
       this.buffer=null;
       pose(b,"exposed");
+      b.opening=step?"bind":"perfect";
       b.delay=OPENING;
     }
     this.clashSwords(step?"punish":perfect?"perfect":"parry",p,b,a);
-    p.vx=a.name==="heavy"?-255:-54;
-    b.vx=step?198:perfect?144:102;
+    p.vx=step?0:a.name==="heavy"?-255:-54;
+    b.vx=step?101:perfect?144:102;
     // A deflection can fill the player's bar but cannot break their posture.
     this.addPosture(p,step?0:a.strain*.14,false);
     if(!this.combo.length)this.counterUntil=this.time+.355;
@@ -1129,7 +1200,7 @@ class Duel {
         break;
       case "dash": {
         const amount=191*travelStep(p.time,dt,.222);
-        p.x+=p.dash*(p.dash===1?Math.min(amount,Math.max(0,this.distance-146)):amount);
+        p.x+=p.dash*(p.dash===1?Math.min(amount,Math.max(0,this.distance-(this.pinning?214:146))):amount);
         if(p.time>.265)pose(p,"idle");
         break;
       }
@@ -1308,6 +1379,8 @@ class Duel {
   }
 
   integrate(f,dt) {
+    // Keep the preceding root position for displays between simulation steps.
+    f.prevX=f.x;f.prevY=f.y;
     f.time+=dt;
     f.flash=Math.max(0,f.flash-dt);
     f.invincible=Math.max(0,f.invincible-dt);
@@ -1791,14 +1864,16 @@ class Flourish {
   hud(c,g,h) {
     if(g.state!=="playing" || g.mode!=="fight")return;
     const a=g.p.action;
-    if(g.b.pose==="exposed" && !a?.perfectReply && g.b.time<OPENING) {
+    if(g.b.pose==="exposed" && !a?.openingReply && g.b.time<OPENING) {
       const remain=1-g.b.time/OPENING;
       c.save();
       c.translate(800,Math.max(167,h*.215));
       c.drawImage(this.strip,-208,-53,416,103);
-      label(c,"KUSURSUZ SAPTIRMA",0,-23,22,"#ffdf97","center",2.8);
-      this.key(c,"R",-70,14,true);
-      label(c,"Tutulma",25,15,24,paper);
+      label(c,g.b.opening==="bind"?"KILIÇ KİLİDİ":"KUSURSUZ SAPTIRMA",0,-23,22,"#ffdf97","center",2.8);
+      this.key(c,"J",-139,12,true);
+      label(c,"Yansıma",-62,13,21,paper,"center",.3);
+      this.key(c,"R",32,12,true);
+      label(c,"Tutulma",110,13,21,paper,"center",.3);
       path(c,[-120,39,120,39,120,41,-120,41],"#785534");
       path(c,[-120*remain,38,120*remain,38,120*remain,42,-120*remain,42],"#ffca61");
       c.restore();
@@ -1820,6 +1895,159 @@ class Flourish {
     for(let i=0;i<route.length;i++)this.key(c,route[i],23+i*54,0,true);
     if(tech.title)label(c,tech.title,route.length*54+13,1,20,tech.counter?"#ffb54f":paper,"left",1.32);
     c.restore();
+  }
+}
+
+"use strict";
+
+// Paint the fibers and splashes once. Each stamp keeps the same broken edge
+// while it travels, including at low refresh rates and during an impact stop.
+class Inkwork {
+  constructor() {
+    this.black=this.paint(453,"#110f12",false);
+    this.vermilion=this.paint(125,"#ae2211",false);
+    this.arc=this.paint(872,"#100f11",true);
+  }
+
+  paint(seed,color,round) {
+    const image=surface(1440,840),c=image.getContext("2d"),rand=seeded(seed);
+    c.scale(2,2);
+    c.translate(round?360:95,210);
+    c.fillStyle=color;
+    const at=(t,v)=>{
+      if(round) {
+        const a=t*5.48-.46;
+        const r=117+v*.76+7*Math.sin(2*a)+13*t;
+        return [r*Math.cos(a),r*Math.sin(a)];
+      }
+      return [t*510,24*Math.sin(t*Math.PI)+v-20*t*t];
+    };
+    const pressure=t=>Math.max(.04,(1-t)*(.66+.58*Math.sin(t*4.36))+.1);
+    const strand=(from,to,offset,width,drift,ragged)=>{
+      const edge=[];
+      c.beginPath();
+      const count=Math.ceil((to-from)*70);
+      for(let i=0;i<=count;i++) {
+        const u=i/count,t=from+(to-from)*u;
+        const center=offset*pressure(t)+drift*t+ragged*(rand()-.5);
+        const size=width*(.75+rand()*.45)*Math.sin(.06+u*3.06)**.45;
+        const [x,y]=at(t,center-size);
+        c.lineTo(x,y);
+        edge.push(at(t,center+size));
+      }
+      for(let i=count;i>=0;i--)c.lineTo(...edge[i]);
+      c.closePath();c.fill();
+    };
+    for(let i=0;i<148;i++) {
+      const offset=rand()*104-52;
+      c.globalAlpha=.42+rand()*.55;
+      const end=.74+rand()*.26-.07*Math.abs(offset/52);
+      strand(-.04+rand()*.13,end,offset,1.3+rand()*6,(rand()-.5)*21,3);
+    }
+    // The brush splits as the pressure eases. Leave some unpainted paper.
+    c.globalCompositeOperation="destination-out";
+    for(let i=0;i<84;i++) {
+      const from=.16+rand()*.73;
+      c.globalAlpha=.08+rand()*.62;
+      strand(from,from+rand()*.29+.017,(rand()-.5)*120,.24+rand()*.88,rand()*16-8,1.4);
+    }
+    c.globalCompositeOperation="source-over";
+    for(let i=0;i<36;i++) {
+      c.globalAlpha=.28+rand()*.7;
+      strand(.36*rand(),.7+rand()*.35,(rand()>.5?1:-1)*(41+rand()*25),
+        .32+rand()*.89,rand()*46-23,1.1);
+    }
+
+    // Wet pools at the heel of the brush, with finer satellite droplets.
+    for(let i=0;i<128;i++) {
+      const t=rand()*1.09-.08;
+      const s=rand()<.5?-1:1;
+      const v=s*(pressure(t)*46+rand()**2*(round?52:87));
+      const [x,y]=at(t,v);
+      const r=.55+rand()**3*(i%4===0?9:4);
+      c.globalAlpha=.56+rand()*.44;
+      c.save();
+      c.translate(x,y);
+      c.rotate(round?t*5.48+1.1:s*rand()*.75);
+      c.scale(1+rand()**3*2.8,1);
+      c.beginPath();
+      for(let j=0;j<14;j++) {
+        const a=j*Math.PI/7,k=r*(.74+rand()*.43);
+        c.lineTo(Math.cos(a)*k,Math.sin(a)*k);
+      }
+      c.closePath();c.fill();
+      c.restore();
+      for(let j=0;j<3;j++)circle(c,x+rand()*27-13,y+rand()*24-12,.3+rand()*1.5,color);
+    }
+    return image;
+  }
+
+  sweep(c,sheet,x,y,angle,length,thickness,alpha) {
+    c.save();
+    c.translate(x,y);c.rotate(angle);
+    c.scale(length/510,thickness/100);
+    c.globalAlpha=alpha;
+    c.drawImage(sheet,-95,-210,720,420);
+    c.restore();
+  }
+
+  title(c,h) {
+    c.save();
+    c.translate(800,h*.54);
+    this.sweep(c,this.vermilion,-266,44,-.015,596,29,.98);
+    this.sweep(c,this.black,-291,-6,-.026,649,111,1);
+    this.sweep(c,this.black,280,2,Math.PI-.033,618,95,1);
+    this.sweep(c,this.vermilion,-207,56,-.033,458,8,.98);
+    c.restore();
+  }
+
+  behind(c,fx,reduce) {
+    for(const e of fx) {
+      if(!["rush","strike","finish","clash"].includes(e.kind))continue;
+      const t=e.age/e.duration;
+      const grow=reduce?1:1-(1-Math.min(1,t*2.75))**4;
+      const opacity=(1-ease((t-.18)/.82))*(reduce ? .62 : 1);
+      const reach=.43+.57*grow;
+      c.save();
+      c.translate(e.x,e.y);
+      if(e.kind==="rush") {
+        c.scale(e.dir,1);
+        const lead=156*ease(t/.73);
+        this.sweep(c,this.black,lead,-16,-3.02,reach*272,48,.86*opacity);
+        this.sweep(c,this.vermilion,lead,-6,3.12,reach*241,12,.9*opacity);
+      } else if(e.kind==="finish") {
+        for(const s of [-1,1]) {
+          c.save();c.scale(s,s);
+          this.sweep(c,this.black,-76,16,-.34,reach*886,174,opacity);
+          this.sweep(c,this.vermilion,-30,14,-.365,reach*703,45,opacity);
+          c.restore();
+        }
+      } else if(e.bind) {
+        // At the pin, the ink fans across the floor rather than the faces.
+        this.sweep(c,this.black,-23,5,-.06,415*reach,68,opacity);
+        this.sweep(c,this.black,0,0,-.41,288*reach,41,opacity*.96);
+        this.sweep(c,this.vermilion,2,0,-.12,373*reach,13,opacity);
+        this.sweep(c,this.black,16,9,-2.95,304*reach,53,opacity);
+        this.sweep(c,this.black,-15,-7,-2.72,181*reach,24,opacity*.86);
+      } else if(e.perfect || e.stolen) {
+        const size=(e.perfect?1.15:.94)*(.67+.33*grow);
+        c.scale(size,size);
+        c.rotate(-.84+(reduce?0:.53*t));
+        c.globalAlpha=opacity;
+        c.drawImage(this.arc,-360,-210,720,420);
+      } else {
+        const clash=e.kind==="clash",p=e.power;
+        c.scale(e.attackDir,1);
+        const angle=clash?-.31:e.angle;
+        const len=(clash?222:323)*p*reach;
+        const force=opacity*(clash ? .7 : .94);
+        this.sweep(c,this.black,-42,-10,angle-.11,len,73*p,force);
+        this.sweep(c,this.black,18,0,angle+.21,len*.84,32*p,force*.87);
+        if(!clash || p>.8)this.sweep(c,this.vermilion,-18,0,angle,len*.89,19*p,force);
+        if(p>1)this.sweep(c,this.black,0,4,angle+3.15,len*.71,55*p,force*.86);
+      }
+      c.restore();
+    }
   }
 }
 
@@ -2126,6 +2354,7 @@ class Illustration {
     brush(c,0,0,720,140,"#1c1714");
     buttonPaint();
     this.flourish=new Flourish();
+    this.inkwork=new Inkwork();
     for(const canvas of document.querySelectorAll(".choice canvas")) {
       const ctx=canvas.getContext("2d");
       brush(ctx,0,15,700,134,"#181514",601);
@@ -2191,6 +2420,7 @@ class Illustration {
       burst(x,y,a.end?30:19,a.end?526:402,"spark");
       burst(f.x,FLOOR,16,206,"dust");
     }
+    if(type==="dash")fx.push({kind:"rush",age:0,x:f.x,y:FLOOR,dir:f.dash,duration:.41});
     if(type==="dash" || type==="step") burst(f.x,FLOOR,8,125,"dust");
     if(type==="stomp") {
       burst(f.x-32,FLOOR-183,31,390,"spark");
@@ -2215,7 +2445,7 @@ class Illustration {
           duration:fast ? .145+Math.random()*.24 : .32+Math.random()*.25,
           size:fast?1.4+Math.random()*2.8:1.2,age:0});
       }
-      fx.push({x,y:point,age:0,kind:"clash",duration:.134+.124*power,power,attackDir,stolen,perfect:type==="perfect"});
+      fx.push({x,y:point,age:0,kind:"clash",duration:.134+.124*power,power,attackDir,stolen,perfect:type==="perfect",bind:type==="punish"});
       this.light=.085*power;
     }
     if(type==="hit" || type==="deathblow") {
@@ -2318,12 +2548,13 @@ class Illustration {
     c.restore();
   }
 
-  // Draw a ribbon along the previous tip positions. The two edges share
-  // the blade direction and taper to a point as the stroke dissipates.
+  // Fit a curved ribbon through the tip samples. Retain the actual endpoints
+  // and use arc length to place the control point independently of refresh rate.
   bladeTrail(c,side,f,game,n,x,y,angle) {
     const points=this.trails[side],now=this.clock;
-    while(points.length && now-points[0].time>.114)points.shift();
-    const blade=BLADES[side][n],t=f.time;
+    const span=f.action?.heavy || f.action?.arc==="power" ? .182 : .146;
+    while(points.length && now-points[0].time>span)points.shift();
+    const blade=strokeGuide(side,f.action,n),t=f.time;
     const beat=f.action?f.action.age-f.action.lead:1;
     const active=(f.action && !f.action.bounced && beat>-.119 && beat<.118) ||
       (f.pose==="execute" && t>.123 && t<.39);
@@ -2338,25 +2569,31 @@ class Illustration {
       }
     }
     if(points.length<2)return;
-    const last=points.length-1,alpha=Math.max(0,1-(now-points[last].time)/.115);
-    const edge=(p,i,w)=>{
-      const u=w*(i/last)**.72;
-      return [p.x+p.dx*u,p.y+p.dy*u];
-    };
+    const last=points.length-1,alpha=Math.max(0,1-(now-points[last].time)/span);
+    const start=points[0],end=points[last];
+    const lengths=[0];
+    for(let i=1;i<=last;i++) {
+      lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y));
+    }
+    const half=lengths[last]/2;
+    const i=lengths.findIndex(v=>v>=half);
+    const a=points[i-1],b=points[i];
+    const u=(half-lengths[i-1])/(lengths[i]-lengths[i-1]);
+    const cx=2*(a.x+u*(b.x-a.x))-(start.x+end.x)*.5;
+    const cy=2*(a.y+u*(b.y-a.y))-(start.y+end.y)*.5;
+    const dx=end.x-start.x,dy=end.y-start.y;
+    const dir=dx*end.dy-dy*end.dx<0?-1:1;
+    const width=dir*Math.min(1,half/72)*(span>.15?92:65)/Math.max(12,Math.hypot(dx,dy));
     const trace=(w,reverse)=>{
-      const at=i=>edge(points[i],i,w);
-      const step=reverse?-1:1,end=reverse?0:last;
-      const start=reverse?last:0;
-      c.lineTo(...at(start));
-      for(let i=start+step;i!==end;i+=step) {
-        const [px,py]=at(i),[qx,qy]=at(i+step);
-        c.quadraticCurveTo(px,py,(px+qx)/2,(py+qy)/2);
-      }
-      c.lineTo(...at(end));
+      const p=reverse?end:start,q=reverse?start:end;
+      c.lineTo(p.x,p.y);
+      c.quadraticCurveTo(cx-dy*width*w,cy+dx*width*w,q.x,q.y);
     };
     c.save();
     const danger=side && game.danger;
     for(const [outer,inner,color,opacity] of [
+      [-.13,.56,"#110f11",.77],[-.19,-.17,"#161417",.66],
+      [.63,.67,"#171313",.63],[.52,.56,"#c73412",.9],
       [-.06,.37,danger?"#cb3412":"#44301e",.24],
       [-.04,.20,danger?"#ff5a1e":"#dfb667",.64],
       [0,.087,"#fffdea",1],[.25,.269,"#ffefce",.88]
@@ -2379,17 +2616,8 @@ class Illustration {
     const since=contact?game.time-contact.at:1;
     const locked=since<.001;
     const recoil=since<.235?Math.exp(-since*14)*Math.sin(since*33)*contact.power:0;
-    const feet=(!locked && f.moving)?Math.abs(Math.sin(f.step*Math.PI)):0;
-    let lean=0,shift=0;
-    if(f.action) {
-      const action=f.action,delta=action.age-action.lead;
-      const preload=ease(action.age/.17)*(1-ease((delta+.15)/.132));
-      const thrust=action.arc==="pierce" || action.arc==="lunge";
-      shift=-f.face*preload*(thrust?15:7);
-      lean=shift*.003;
-      // During the active frames the drawn blade and its world hit test coincide.
-      if(action.bounced) {shift=0;lean=0}
-    }
+    const flow=poseFlow(f,game);
+    let lean=flow.lean,shift=flow.sway;
     if(f.pose==="execute") {
       const beat=f.time/.22;
       shift=f.face*(Math.exp(-((beat-1.24)**2)/.22)*7-Math.sin(Math.PI*Math.min(1,beat))*4);
@@ -2403,16 +2631,18 @@ class Illustration {
       shift=-f.face*5*recoil;
     }
     if(f.pose==="dash") lean=.053*f.dash*Math.sin(Math.PI*f.time/.285);
-    if(n===0) lean=.012*Math.sin(t*2.36+phase);
+    if(n===0) lean+=.012*Math.sin(t*1.86+phase);
     if(n===8 && f.pose==="dead") lean=f.face*.032;
     if(f.y>0 && !f.action) lean+=f.face*-.085*f.vy/800;
     if(locked) {lean=0;shift=0}
-    else {
+    else if(contact?.kind!=="punish") {
       const pushed=contact && (contact.kind==="block"?contact.defender:contact.attacker)===f;
       shift-=f.face*recoil*(pushed?13:5);
       lean-=f.face*recoil*(pushed ? .093 : .036);
     }
-    const x=f.x+shift,y=FLOOR-f.y-feet*6;
+    const blend=locked || game.freeze>0 || f.action?.started ? 0 : this.lag;
+    const x=f.x+shift+((f.prevX??f.x)-f.x)*blend;
+    const y=FLOOR-f.y-(locked?0:flow.lift)-((f.prevY??f.y)-f.y)*blend;
     this.bladeTrail(c,side,f,game,n,x,y,lean);
     c.save();
     c.translate(x,y);
@@ -2483,7 +2713,7 @@ class Illustration {
   }
 
   drawClash(c,e,k) {
-    const p=e.power,fade=(1-k)**2, flash=Math.exp(-e.age*26);
+    const p=e.power*(e.bind ? .7 : 1),fade=(1-k)**2, flash=Math.exp(-e.age*26);
     const size=(1-Math.exp(-e.age*24))*119*p;
     c.save();
     c.translate(e.x,e.y);
@@ -2550,7 +2780,9 @@ class Illustration {
   effects(c,dt) {
     for(const e of this.fx) {
       const k=e.age/e.duration;
-      if(e.kind==="signature") {
+      if(e.kind==="rush") {
+        // Painted on the ground layer, behind the combatants.
+      } else if(e.kind==="signature") {
         this.flourish.signature(c,e,k);
       } else if(e.kind==="weight") {
         this.flourish.impact(c,e,k);
@@ -2655,10 +2887,11 @@ class Illustration {
     }
   }
 
-  render(game,delta) {
+  render(game,delta,alpha=1) {
     const c=this.c, ratio=this.el.width/1600, h=this.el.height/ratio;
     const playing=game.state==="playing",paused=game.state==="paused";
     const dt=paused?0:delta;
+    if(!paused)this.lag=playing && game.mode==="fight"?1-alpha:0;
     this.clock+=dt;
     const focus=ease((757-game.distance)/490);
     const closer=1.06+Math.min(.294,h/900*.294)*focus;
@@ -2695,6 +2928,7 @@ class Illustration {
     const player=currentDrawing(p,game,this.meeting),boss=currentDrawing(b,game,this.meeting);
     this.shadow(c,b,this.frames[1][boss]);
     this.shadow(c,p,this.frames[0][player]);
+    this.inkwork.behind(c,this.fx,this.reduceMotion.matches);
     this.drawFighter(c,b,game,1,boss);
     this.drawFighter(c,p,game,0,player);
     this.effects(c,dt);
@@ -2718,6 +2952,7 @@ class Illustration {
     this.shake*=Math.exp(-dt*17);
     this.red*=Math.exp(-dt*5);
     this.light*=Math.exp(-dt*16);
+    if(game.state==="ready")this.inkwork.title(c,h);
     this.flourish.hud(c,game,h);
     drawMeter(c,this.panels[0],p,0,game.flasks,this.clock);
     drawMeter(c,this.panels[1],b,1,2-game.count,this.clock);
@@ -3190,7 +3425,7 @@ Promise.all(ART_FILES.map(preload)).then(list=>{
     const needClick=audio.enabled && audio.ctx?.state==="suspended" && stage.dataset.input==="xbox";
     const hint=byId("audioHint");
     if(hint.hidden===needClick)hint.hidden=!needClick;
-    art.render(game,dt);
+    art.render(game,dt,remaining/fixed);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
