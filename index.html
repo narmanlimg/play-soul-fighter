@@ -130,7 +130,45 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
 #stage[data-input=xbox] #startSlot {bottom:8.6cqh}
 #audioHint {position:absolute;z-index:4;left:50%;top:11cqh;translate:-50% 0;padding:.45em .8em;background:#191410e6;border-radius:.4em;font:500 1cqw "Segoe UI",sans-serif}
 
+#formsToggle {position:relative;gap:.65em;min-height:4cqh;margin:-1.3cqh 0 2.2cqh;padding:.24em 1em;border-block:1px solid #dec4935c;
+  font:600 min(1.11cqw,2.15cqh) "Segoe UI",sans-serif;letter-spacing:.055em;color:#ffd697}
+#formsToggle:hover {color:white;border-color:#ffd697}
+#formsToggle>span:last-child {font:1.5em/1 Georgia}
+.formShortcut {padding:.06em .4em .14em;border-radius:.25em;border:1px solid}
+#stage[data-input=xbox] .formShortcut {display:none}
+#formList {width:58cqw}
+.formula>div {display:grid;grid-template-columns:27% 23% 50%;padding:1.23cqh .3cqw;align-items:center;text-align:left;border-top:1px solid #e3c59140}
+.formula strong {font-weight:normal;font-size:min(1.47cqw,2.7cqh);color:#f8cd8f}
+.formula>div>span:last-child,#formList p {font:400 min(1.1cqw,2.26cqh)/1.44 "Segoe UI",sans-serif}
+.sequence {display:flex;gap:.64em;font-size:min(1.2cqw,2.45cqh)}
+.sequence kbd {height:1.95em;min-width:2.16em;margin:0}
+.sequence kbd[data-symbol=R] {background:#912515;border-color:#ff9562}
+.sequence kbd[data-symbol=K] {background:#e3c591;color:#1d1710}
+#formList p {padding-top:1.4cqh;border-top:1px solid #e3c59140;margin:0 auto 2cqh;color:#dcb88a}
+#stage[data-input=xbox] #padGuide {font-size:min(1cqw,2.06cqh)}
+#stage[data-input=xbox]:is([data-state=ready],[data-state=playing]) #padControls {gap:1.86cqw}
+#touch button[data-key=heavy] {background:#6d1a10eb;border-color:#ffb769}
+@media (pointer:coarse) {
+ #formList {width:75cqw}
+ #formsToggle {font-size:1.5cqw}
+ .formula>div {grid-template-columns:22% 28% 50%}
+ .formula strong {font-size:1.7cqw}
+ .formula>div>span:last-child,#formList p {font-size:1.35cqw}
+ .sequence {font-size:1.6cqw}
+ .formShortcut {display:none}
+}
+
+#stage:is([data-state=help],[data-state=paused]) #tools {
+  top:2.3cqh;right:2cqw;left:auto;transform:none
+}
+@media (min-aspect-ratio:2/1) {
+ #stage:is([data-state=help],[data-state=paused]) #overlay {padding-top:1.5cqh}
+ #stage:is([data-state=help],[data-state=paused]) #action {height:10.2cqh;width:26cqw;font-size:1.4cqw}
+ .formula>div {padding:1cqh .3cqw}
+}
+
 </style>
+  
   
   
   
@@ -175,16 +213,25 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
   <div id="loading" role="status">Yükleniyor…</div>
   <section id="overlay" hidden>
     <h1 id="heading"></h1>
+    <button hidden id="formsToggle"><span class="formShortcut">C</span><i class="padKey">RB</i><span id="formsLabel">Kombolar</span><span aria-hidden="true">›</span></button>
+    <section id="formList" hidden>
+      <div class="formula"><div><strong>İkiz Çan</strong><span class="sequence"><kbd data-symbol="R">R</kbd><kbd data-symbol="R">R</kbd></span><span>İkinci darbe kendi duruşunu toparlar.</span></div>
+<div><strong>Gök Gürültüsü</strong><span class="sequence"><kbd data-symbol="J">J</kbd><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd></span><span>Rakibin duruşuna en çok yüklenen seri.</span></div>
+<div><strong>Kırlangıç</strong><span class="sequence"><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd><kbd data-symbol="J">J</kbd></span><span>Hızlı bitirir ve bloktan hasar geçirir.</span></div>
+<div><strong>Yıldırım</strong><span class="sequence"><kbd data-symbol="R">R</kbd><kbd data-symbol="J">J</kbd><kbd data-symbol="R">R</kbd></span><span>İleri atılır ve bloktan hasar geçirir.</span></div>
+<div><strong>Tutulma</strong><span class="sequence"><kbd data-symbol="K">K</kbd><kbd data-symbol="R">R</kbd></span><span>Son anda saptır. Altın işaret çıkınca ağır vur.</span></div></div>
+      <p>Bir darbe değdiğinde sıradaki tuşa bas. Küçük kıvılcımda devam et. Rakip saptırırsa savunmaya geç.</p>
+    </section>
     <div id="guideText">
       <div class="info"><strong>Baskıyı sürdür</strong><span>Küçük kıvılcımda saldırıya devam et. Çift turuncu halka ve sert çınlama, rakibin saldırını saptırdığını gösterir. Savunmaya geç.</span></div>
-      <div class="info"><strong>Ritmi yakala</strong><span>Her darbeden hemen önce savunmaya bas. Serinin son vuruşunu saptırınca hemen saldır. Savunmayı basılı tutarak duruşunu toparla.</span></div>
+      <div class="info"><strong>Ritmi yakala</strong><span>Darbe gelmeden hemen önce savun. Kusursuz saptırma seriyi keser. Rakip açık verdiğinde hafif ya da ağır vur.</span></div>
       <div class="info"><strong>Tehlikeyi oku</strong><span>Kılıç yere inerse zıpla. Süpürme altından geçince tekrar zıplayıp karşılık ver. Kılıç yataysa ileri sıyrıl veya son anda saptır.</span></div>
-      <div class="info"><strong>Bitirici vuruş</strong><span>Saldırıyı basılı tutarak güçlü bir hamle yap. Rakibin altın çubuğu dolup kırmızı hedef çıkınca yakından saldır.</span></div>
+      <div class="info"><strong>Bitirici vuruş</strong><span>Hafif saldırıyı basılı tutarak saplama yap. Rakibin duruşu kırılıp kırmızı hedef çıkınca yakından saldır.</span></div>
       <div id="padGuide" class="padOnly">
-        <div>Sol çubuk / Yön tuşları &nbsp; Hareket &emsp; <i aria-hidden="true" class="padKey ">RB</i> Saldırı &emsp; <i aria-hidden="true" class="padKey ">LB</i> Savunma</div>
+        <div>Sol çubuk / Yön tuşları &nbsp; Hareket &emsp; <i aria-hidden="true" class="padKey ">RB</i> Hafif &emsp; <i class="padKey">RT</i> Ağır &emsp; <i aria-hidden="true" class="padKey ">LB</i> Savunma</div>
         <div><i aria-hidden="true" class="padKey face a">A</i> Zıpla &emsp; <i aria-hidden="true" class="padKey face b">B</i> Sıyrıl &emsp; <i aria-hidden="true" class="padKey face x">X</i> İyileş &emsp; <i aria-hidden="true" class="padKey menu">☰</i> Duraklat</div>
       </div>
-      <p id="keyGuide">A / D &nbsp; Hareket &emsp; J &nbsp; Saldırı &emsp; K &nbsp; Savunma<br>W &nbsp; Zıpla &emsp; S &nbsp; Sıyrıl &emsp; Q &nbsp; İyileş</p>
+      <p id="keyGuide">A / D &nbsp; Hareket &emsp; J &nbsp; Hafif &emsp; R &nbsp; Ağır &emsp; K &nbsp; Savunma<br>W &nbsp; Zıpla &emsp; S &nbsp; Sıyrıl &emsp; Q &nbsp; İyileş</p>
     </div>
     <div id="results"></div>
     <div id="actionSlot"></div>
@@ -215,7 +262,8 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
   </div>
   <footer id="controls" aria-label="Kontroller">
     <span><kbd>A</kbd><kbd>D</kbd>Hareket</span>
-    <span title="J · Basılı tutarak güçlü saldır"><svg><use href="#leftMouse"/></svg>Saldırı</span>
+    <span title="J · Basılı tutarak sapla"><svg><use href="#leftMouse"/></svg><kbd>J</kbd>Hafif</span>
+    <span><kbd>R</kbd>Ağır</span>
     <span title="K"><svg><use href="#rightMouse"/></svg>Saptır / Blok</span>
     <span><kbd>W</kbd>Zıpla</span>
     <span><kbd>S</kbd>Sıyrıl</span>
@@ -223,14 +271,14 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
   </footer>
   <footer class="padOnly" id="padControls" aria-label="Xbox kontrolcüsü">
     <span class="readyOnly"><i aria-hidden="true" class="padKey ">← →</i> Karakter</span><span class="readyOnly"><i aria-hidden="true" class="padKey ">↑ ↓</i> Arena</span>
-    <span class="playOnly"><i aria-hidden="true" class="padKey ">↔</i> Hareket</span><span class="playOnly"><i aria-hidden="true" class="padKey ">RB</i> Saldırı</span>
+    <span class="playOnly"><i aria-hidden="true" class="padKey ">↔</i> Hareket</span><span class="playOnly"><i aria-hidden="true" class="padKey ">RB</i> Hafif</span><span class="playOnly"><i class="padKey">RT</i> Ağır</span>
     <span class="playOnly"><i aria-hidden="true" class="padKey ">LB</i> Saptır / Blok</span><span class="playOnly"><i aria-hidden="true" class="padKey face a">A</i> Zıpla</span>
     <span class="playOnly"><i aria-hidden="true" class="padKey face b">B</i> Sıyrıl</span><span class="playOnly"><i aria-hidden="true" class="padKey face x">X</i> İyileş</span>
     <span class="readyOnly"><i aria-hidden="true" class="padKey menu">☰</i> Nasıl oynanır?</span><span class="playOnly"><i aria-hidden="true" class="padKey menu">☰</i> Duraklat</span>
   </footer>
   <div id="touch" aria-label="Dokunmatik kontroller">
     <div><button data-key="left" aria-label="Sola">‹</button><button data-key="right" aria-label="Sağa">›</button></div>
-    <div><button data-key="heal">İyileş</button><button data-key="jump">Zıpla</button><button data-key="dash">Sıyrıl</button><button data-key="guard">Blok</button><button data-key="attack">Vur</button></div>
+    <div><button data-key="heal">İyileş</button><button data-key="jump">Zıpla</button><button data-key="dash">Sıyrıl</button><button data-key="guard">Blok</button><button data-key="attack">Hafif</button><button data-key="heavy">Ağır</button></div>
   </div>
   <div id="announce" aria-live="polite"></div>
 </main>
@@ -351,7 +399,7 @@ function swingDrawing(action) {
   if(beat>=travel[0][0])return drawing(travel,beat);
   const u=age/(lead+travel[0][0]);
   switch(arc) {
-    case "power": return u<.11?9:u<.2?10:u<.31?12:u<.46?11:3;
+    case "power": return u<.12?9:u<.25?10:u<.38?12:u<.6?11:3;
     case "fall": return u<.19?9:u<.43?10:u<.67?6:u<.88?12:11;
     case "rise": return u<.26?17:u<.54?15:16;
     case "pierce": return u<.23?17:u<.53?30:31;
@@ -419,6 +467,7 @@ function currentDrawing(f,game,meeting) {
       if(f===game.b && t>.161)return t<.265?10:9;
       return t<.026?10:6;
     case "dash":return t<.035?25:t<.073?23:t<.16?21:t<.204?18:t<.245?25:17;
+    case "exposed":return t<.045?13:t<.102?10:t<.27?7:t<.324?15:t<.56?16:17;
     case "hurt":return t<.036?10:t<.16?7:t<.201?9:17;
     case "stunned":return t<.07?30:t<.35?31:8;
     case "heal": case "broken":
@@ -485,8 +534,34 @@ const PLAYER={
   riposte:strike("cross", .116, 93,13,10,.252,.35),
   pursuit:strike("cross", .166,127,10, 7,.325,.452),
   charge: strike("lunge",.463,166,19,14,.673,.789,.093),
+  hammer:   strike("power", .475,148,23,21,.645,.82,.085),
+  crescent: strike("rise",  .292,102,17,15,.435,.584,.082),
+  returnCut:strike("cross", .154, 91,11, 8,.278,.393),
+  bell:     strike("power", .328,115,21,23,.614,.803,.084),
+  thunder:  strike("power", .361,145,28,41,.648,.85,.091),
+  swallow:  strike("draw",  .156,113,16,11,.403,.529,.078),
+  bolt:     strike("lunge", .289,181,24,13,.566,.709,.098),
+  eclipse:  strike("draw",  .236,153,31,27,.517,.687,.105),
+  plunge:   strike("dive",  .251,117,18,17,.462,.595,.15),
   air:    strike("dive",  .187, 85,12, 9,.392,.51,.143)
 };
+// J and R denote light and heavy inputs, independently of the device.
+// A clean hit or a normal block opens one follow-up. Deflection takes priority.
+const FORMS={
+  J:  {move:"cut"},
+  JJ: {move:"lift"},
+  R:  {move:"hammer",heavy:true,restore:6},
+  JR: {move:"crescent",title:"HİLAL",heavy:true,restore:4},
+  RJ: {move:"returnCut",title:"GERİ KESİK"},
+  RR: {move:"bell",title:"İKİZ ÇAN",heavy:true,restore:19,end:true},
+  JJJ:{move:"quick",title:"ÜÇ KESİK",end:true},
+  JJR:{move:"thunder",title:"GÖK GÜRÜLTÜSÜ",heavy:true,restore:8,end:true},
+  JRJ:{move:"swallow",title:"KIRLANGIÇ",chip:5,end:true},
+  JRR:{move:"bell",title:"İKİZ ÇAN",heavy:true,restore:19,end:true},
+  RJJ:{move:"swallow",title:"KIRLANGIÇ",chip:5,end:true},
+  RJR:{move:"bolt",title:"YILDIRIM",heavy:true,chip:8,end:true}
+};
+const PERFECT=.092,OPENING=.68;
 const CUTS={
   cut:    strike("fall",  .57, 110,16,24,.16,.38),
   return: strike("rise",  .29,  71,13,20,.13,.32),
@@ -535,6 +610,7 @@ class Duel {
     this.duration=0;
     this.count=0;
     this.parries=0;
+    this.perfects=0;
     this.flasks=2;
     this.freeze=0;
     this.clash=null;
@@ -558,8 +634,8 @@ class Duel {
     this.buffer=this.jumpBuffer=null;
     this.pressure=0;
     this.pressedAt=-5;
-    this.chain=0;
-    this.chainUntil=0;
+    this.resetString();
+    this.technique=null;
     this.counterUntil=0;
     this.stompUntil=0;
     this.kickUntil=0;
@@ -596,14 +672,21 @@ class Duel {
     // A jump and an attack can arrive in either order, even during hit stop.
     // Keep at most one pending command for each, never a queue of extra swings.
     const slot=key==="jump"?"jumpBuffer":"buffer";
-    const cmd={key,at:this.time,until:this.time+(key==="attack" ? .192 : .13)};
+    const strike=key==="attack" || key==="heavy";
+    const a=this.p.action;
+    const grace=strike ? (a?.heavy || a?.name==="charge" ? .32 : .227) : .13;
+    // Accept one deliberate follow-up during the windup. Later presses may
+    // replace it, but cannot queue the rest of the chain automatically.
+    const link=strike && a && a.age>=.065 ? a.follow-a.age+.06 : 0;
+    const cmd={key,at:this.time,until:this.time+Math.max(grace,link)};
     this[slot]=this.freeze<=0 && this.act(cmd) ? null : cmd;
   }
   release(key) {this.held.delete(key)}
 
   act(cmd) {
     const {key}=cmd,{p,b}=this;
-    if(key==="attack" && b.pose==="broken" && this.distance<286 && p.pose!=="stunned") {
+    const strike=key==="attack" || key==="heavy";
+    if(strike && b.pose==="broken" && this.distance<286 && p.pose!=="stunned") {
       this.deathblow();
       return true;
     }
@@ -627,11 +710,14 @@ class Duel {
     const a=p.action;
     if(key==="jump" && p.y===0 && (free || p.pose==="attack") && this.time>=this.lockUntil) {
       if(!a)pose(p,"idle");
+      else if(a.name==="hammer" && a.age<.125) {
+        Object.assign(a,PLAYER.plunge,{name:"plunge",restore:0,travelLeft:PLAYER.plunge.travel});
+      }
       else if(a.holdable && !a.started && a.age<.125) {
         // Simultaneous takeoff is the same aerial slash as jump then attack.
         // Keep the clock, travel already used and any sound already emitted.
         const used=a.travel-a.travelLeft;
-        Object.assign(a,PLAYER.air,{name:"air",holdable:false,travelLeft:Math.max(0,PLAYER.air.travel-used)});
+        Object.assign(a,PLAYER.air,{name:"air",route:"J",title:null,end:false,holdable:false,travelLeft:Math.max(0,PLAYER.air.travel-used)});
       } else {
         // An ongoing swing can leave the ground without rearming its hit.
         a.holdable=false;
@@ -642,27 +728,21 @@ class Duel {
     }
     const cancel=a && (a.age<Math.min(.105,a.lead*.49) || a.age>a.lead+.077);
     const defend=key==="guard" && (cancel || (p.pose==="repelled" && p.time>=.058));
-    const link=key==="attack" && ((a && a.age>=a.follow) ||
+    const link=strike && ((a && a.age>=a.follow) ||
       (p.pose==="dash" && p.time>.15) || (p.pose==="repelled" && p.time>=p.delay));
     if(!free && !defend && !link)return false;
     if(this.time<this.lockUntil && !defend && key!=="guard")return false;
     switch(key) {
       case "guard":
+        this.resetString();
         this.mistakes=this.time-this.lastGuard<.29?Math.min(3,this.mistakes+1):0;
         this.window=[.19,.112,.066,.037][this.mistakes];
         this.lastGuard=this.time;
         pose(p,"guard");
         return true;
-      case "attack": {
-        const chain=this.time<this.chainUntil?this.chain:0;
-        const name=p.y>0?"air":p.pose==="dash"?"pursuit":this.time<this.counterUntil?
-          "riposte":["cut","lift","quick","lift"][chain%4];
-        this.chain=chain+1;
-        this.counterUntil=0;
-        this.chainUntil=this.time+.585;
-        this.begin(p,name,PLAYER[name],false);
+      case "attack":case "heavy":
+        this.startStrike(key==="heavy");
         return true;
-      }
       case "dash":
         if(this.dashCooldown>0 || p.y>0)return false;
         this.dash(this.direction||1);
@@ -677,7 +757,57 @@ class Duel {
     }
   }
 
+  startStrike(heavy) {
+    const {p,b}=this;
+    const input=heavy?"R":"J";
+    const route=this.time<this.routeUntil?this.route+input:input;
+    let form=FORMS[route]||FORMS[input];
+    let name=form.move;
+    const exposed=b.pose==="exposed" && b.time<OPENING;
+    const chain=this.time<this.chainUntil?this.chain:0;
+    if(exposed) {
+      name=heavy?"eclipse":"riposte";
+      form=heavy?{title:"TUTULMA",heavy:true,end:true,restore:14}:{title:"YANSIMA"};
+      // A counter started in time may complete before the guard returns.
+      b.delay=Math.max(b.delay,b.time+PLAYER[name].lead+.06);
+    } else if(p.y>0) {
+      name=heavy?"plunge":"air";
+      form={heavy};
+    } else if(!heavy && p.pose==="dash") {
+      name="pursuit";form={};
+    } else if(!heavy && this.time<this.counterUntil) {
+      name="riposte";form={};
+    } else if(route==="J" && chain && !this.route) {
+      name=["cut","lift","quick","lift"][chain%4];
+    }
+    this.chain=heavy||form.end?0:chain+1;
+    this.counterUntil=0;
+    this.chainUntil=this.time+.585;
+    this.begin(p,name,PLAYER[name],false);
+    const a=p.action;
+    Object.assign(a,{route:form.move?route:input,heavy:!!form.heavy,
+      restore:form.restore||0,chip:form.chip||0,title:form.title,
+      end:!!form.end,perfectReply:exposed});
+    if(a.heavy)this.notify(name==="eclipse"?"eclipse":"windHeavy",p,b);
+  }
+
+  connect(a) {
+    this.route=a.end?"":a.route;
+    this.routeUntil=this.time+(a.heavy ? .56 : .48);
+    this.p.posture=Math.max(0,this.p.posture-(a.restore||0));
+    this.technique={route:a.route,title:a.title,at:this.time,heavy:a.heavy,
+      counter:a.perfectReply,end:a.end,until:this.routeUntil};
+    if(a.title)this.notify("form",this.p,this.b);
+    if(a.heavy)this.notify("weight",this.p,this.b);
+  }
+
+  resetString() {
+    this.chain=this.routeUntil=this.chainUntil=0;
+    this.route="";
+  }
+
   dash(dir) {
+    this.resetString();
     pose(this.p,"dash");
     this.p.dash=dir;
     this.p.invincible=.153;
@@ -719,10 +849,10 @@ class Duel {
     a.age+=dt;
     if(player && a.holdable && a.age>=.166) {
       a.holdable=false;
-      if(this.held.has("attack") && this.buffer?.key!=="attack") {
+      if(this.held.has("attack") && !["attack","heavy"].includes(this.buffer?.key)) {
         Object.assign(a,PLAYER.charge,{name:"charge",travelLeft:PLAYER.charge.travel,
-          segment:null,cued:false});
-        this.chainUntil=0;
+          segment:null,cued:false,route:"",title:null,end:true});
+        this.resetString();
         this.notify("charge",f);
       }
     }
@@ -766,10 +896,10 @@ class Duel {
   }
 
   clashSwords(kind,defender,attacker,a) {
-    const heavy=a.name==="heavy";
-    const base={block:[.039,.43],turn:[.078,1.04],parry:[.069,.96],punish:[.117,1.24]}[kind];
-    this.freeze=base[0]+(heavy ? .025 : 0);
-    this.clash={kind,defender,attacker,arc:a.arc,power:base[1]*(heavy?1.24:1),at:this.time};
+    const heavy=a.name==="heavy" || a.heavy;
+    const base={block:[.039,.43],turn:[.078,1.04],parry:[.069,.96],perfect:[.119,1.1],punish:[.117,1.24]}[kind];
+    this.freeze=base[0]+(a.heavy ? .046 : heavy ? .025 : 0);
+    this.clash={kind,defender,attacker,arc:a.arc,power:base[1]*(a.heavy && kind==="block"?1.66:heavy?1.24:1),at:this.time};
     this.notify(kind,defender,attacker,this.clash);
   }
 
@@ -778,7 +908,7 @@ class Duel {
     const incoming=b.action;
     const stillAttacking=incoming && (incoming.protectedMove || incoming.lead-incoming.age<.175 ||
       incoming.arc==="power" || incoming.arc==="low" || incoming.arc==="pierce");
-    const canPunish=b.pose==="recover" || b.pose==="hurt" ||
+    const canPunish=b.pose==="exposed" || b.pose==="recover" || b.pose==="hurt" ||
       (incoming && incoming.resolved && !this.combo.length && incoming.exposed);
     // An early light windup can be interrupted. A charged blow or a riposte
     // already in motion carries through, leaving the attacking player committed.
@@ -791,6 +921,7 @@ class Duel {
         this.damageBoss(a);
         return;
       }
+      this.resetString();
       this.clashSwords("block",b,p,a);
       pose(p,"repelled");
       p.delay=.286;
@@ -800,14 +931,17 @@ class Duel {
     }
 
     this.combo=[];
-    const pressure=this.time-this.pressedAt<.61?this.pressure:0;
+    const pressure=this.time-this.pressedAt<.81?this.pressure:0;
     const needed=(this.phase?[1,2,1,1,2]:[2,1,2,3])[this.answers%(this.phase?5:4)];
-    const turn=pressure>=needed || (a.name==="charge" && b.pose==="guard");
-    this.pressure=pressure+1;
+    // A mixed finisher wins an even exchange but leaves room for an answer.
+    const edge=a.end && a.route?.length===3 && a.route!=="JJJ" && pressure===needed;
+    const turn=(pressure>=needed && !edge) || (a.name==="charge" && b.pose==="guard");
+    this.pressure=a.end ? 5 : pressure+1;
     this.pressedAt=this.time;
     this.clashSwords(turn?"turn":"block",b,p,a);
     if(turn) {
-      this.chainUntil=0;
+      this.resetString();
+      this.technique=null;
       this.buffer=this.jumpBuffer=null;
       pose(p,"repelled");
       p.delay=.228;
@@ -818,11 +952,16 @@ class Duel {
       const replies=ANSWERS[this.phase];
       this.choose(replies[this.answers++%replies.length],true);
     } else {
-      b.vx=86;
-      p.vx=-31;
+      this.connect(a);
+      if(a.chip) {
+        b.health=Math.max(0,b.health-a.chip);
+        b.flash=.072;
+      }
+      b.vx=a.heavy?165:86;
+      p.vx=a.heavy?-79:-31;
       pose(b,"guard");
       a.bounced=true;
-      a.follow=Math.min(a.follow,a.age+.115);
+      if(!a.heavy && !a.end)a.follow=Math.min(a.follow,a.age+.115);
       this.addPosture(b,a.strain);
     }
   }
@@ -830,10 +969,11 @@ class Duel {
   damageBoss(a) {
     const {p,b}=this;
     b.health=Math.max(0,b.health-Math.round(a.damage*.77));
-    b.vx=a.name==="charge"?222:106;
+    this.connect(a);
+    b.vx=a.heavy?(a.end?312:182):a.name==="charge"?222:106;
     b.flash=.092;
     this.combo=[];
-    this.freeze=a.name==="charge" ? .085 : .046;
+    this.freeze=a.name==="eclipse" ? .158 : a.heavy ? .103 : a.name==="charge" ? .085 : .046;
     this.notify("hit",b,p);
     pose(b,"hurt");
     this.pressedAt=this.time;
@@ -843,7 +983,9 @@ class Duel {
 
   deflect(a,step) {
     const {p,b}=this;
+    const perfect=!step && p.time<=PERFECT && !this.mistakes;
     this.parries++;
+    this.resetString();
     this.mistakes=0;
     this.lastGuard=-5;
     this.window=0;
@@ -854,13 +996,22 @@ class Duel {
       pose(p,"guard");
       p.invincible=0;
     }
-    this.clashSwords(step?"punish":"parry",p,b,a);
+    if(perfect) {
+      this.perfects++;
+      this.combo=[];
+      this.technique=null;
+      this.pressure=0;
+      this.buffer=null;
+      pose(b,"exposed");
+      b.delay=OPENING;
+    }
+    this.clashSwords(step?"punish":perfect?"perfect":"parry",p,b,a);
     p.vx=a.name==="heavy"?-255:-54;
-    b.vx=step?198:102;
+    b.vx=step?198:perfect?144:102;
     // A deflection can fill the player's bar but cannot break their posture.
     this.addPosture(p,step?0:a.strain*.14,false);
     if(!this.combo.length)this.counterUntil=this.time+.355;
-    this.addPosture(b,step?21:a.name==="heavy"?16:this.phase?9:11);
+    this.addPosture(b,step?21:perfect?18:a.name==="heavy"?16:this.phase?9:11);
   }
 
   receive(a) {
@@ -898,7 +1049,9 @@ class Duel {
     p.flash=.148;
     p.vx=a.name==="heavy"?-466:-258;
     p.invincible=.204;
-    this.counterUntil=this.chainUntil=0;
+    this.resetString();
+    this.technique=null;
+    this.counterUntil=0;
     this.buffer=this.jumpBuffer=null;
     pose(p,"hurt");
     this.notify("hit",p,b);
@@ -918,6 +1071,7 @@ class Duel {
     const a=f.action;
     if(!a || a.resolved || a.age+.000001<a.lead)return;
     if(a.age>a.lead+a.active) {
+      if(f===this.p) {this.route="";this.routeUntil=0;this.technique=null}
       a.resolved=true;
       a.exposed=true;
       return;
@@ -1009,8 +1163,14 @@ class Duel {
         this.choose(p.posture>76 && p.pose==="guard"?["heavy","return"]:sequence);
         break;
       }
+      case "exposed":
+        if(b.time>=b.delay) {
+          pose(b,"guard");
+          this.counterUntil=0;
+        }
+        break;
       case "guard":
-        if(b.time>.446) {
+        if(b.time>.446 && !(p.action?.heavy && p.action.route?.length>1 && !p.action.resolved && b.time<.69)) {
           const choices=CHAINS[this.phase];
           this.choose(choices[this.round++%choices.length]);
         }
@@ -1188,7 +1348,7 @@ class Duel {
   }
 }
 
-if(typeof module!=="undefined")module.exports={Duel,CUTS,PLAYER};
+if(typeof module!=="undefined")module.exports={Duel,CUTS,PLAYER,FORMS,PERFECT,OPENING};
 
 "use strict";
 
@@ -1370,9 +1530,35 @@ class DuelAudio {
       case "dash": play("swish",.6,.8);break;
       case "swish": {
         const rate={riposte:1.43,lift:1.23,quick:1.33,charge:.79,air:.89};
-        play("swish",.61,(rate[f?.action?.name]||1.06)*vary);
+        play("swish",f?.action?.heavy ? .88 : .61,(f?.action?.heavy ? .74 : rate[f?.action?.name]||1.06)*vary);
         break;
       }
+      case "form":
+        if(f.action.name==="bell") {
+          play("ring",.72,.67);play("ring",.41,1.01,.128);
+        } else if(f.action.name==="thunder") {
+          play("drum",1,.41);play("impact",.66,.44,.063);
+        } else if(f.action.name==="swallow") {
+          play("swish",.66,1.36,.042);play("edge",.33,1.27,.091);
+        } else if(f.action.name==="bolt")play("scrape",.73,1.63);
+        break;
+      case "windHeavy":
+        play("scrape",.36,.61*vary);play("drum",.28,.56);break;
+      case "weight":
+        play("impact",.97,.57*vary);
+        play("drum",.8,.71,.01);
+        play("edge",.47,.82,.018);
+        play("scrape",.31,.73,.033);
+        break;
+      case "perfect":
+        play("clack",.88,1.39);
+        play("ring",1.07,1.21);play("impact",.96,.82);
+        play("chime",.46,1.33,.034);play("chime",.32,1.99,.099);
+        this.play("ring",.25,1.19,-pan,.089);break;
+      case "eclipse":
+        play("cut",.51,.54);
+        play("ring",.47,.49);
+        play("swish",.86,.67,.095);break;
       case "charge":play("scrape",.3,.5);play("chime",.17,1.7);break;
       case "stomp":play("impact",.87,.79);play("drum",.56,.95);break;
       case "turn":
@@ -1415,6 +1601,183 @@ class DuelAudio {
       case "fall": play("drum",1,.62);play("chime",.59,.32,.11);break;
       case "won": play("chime",.68,1);play("chime",.62,1.5,.26);play("chime",.53,2,.62);break;
     }
+  }
+}
+
+"use strict";
+
+// Ink accents use the clock of the actual attack, so pausing freezes the
+// eclipse, the opening timer and the player's combination at the same time.
+class Flourish {
+  constructor() {
+    this.strip=surface(600,116);
+    const c=this.strip.getContext("2d");
+    brush(c,0,2,600,112,"#171410",452);
+    brush(c,13,7,575,104,"#211913",921);
+    this.sun=surface(520,520);
+    const s=this.sun.getContext("2d"),rnd=seeded(192);
+    s.translate(260,260);
+    const halo=s.createRadialGradient(0,0,114,0,0,258);
+    halo.addColorStop(0,"#ffeed5");
+    halo.addColorStop(.18,"#ffd062");
+    halo.addColorStop(.52,"#ff8a1740");
+    halo.addColorStop(1,"#ef3f0000");
+    circle(s,0,0,260,halo);
+    for(let i=0;i<172;i++) {
+      s.rotate(.618);
+      const r=147+10*rnd();
+      path(s,[134,0,r,-12,148,-31,141,-10],"#ffe0a175");
+      if(i%3===0)circle(s,r+5+44*rnd(),0,.4+2.8*rnd(),"#ffdb82");
+    }
+    circle(s,0,0,144,"#190f12","#fffac8",4);
+    circle(s,0,0,137,null,"#df5126",1.6);
+    for(let j=0;j<34;j++) {
+      s.strokeStyle=j%2 ? "#320f0d8a":"#0b0b0ec4";
+      s.lineWidth=rnd()*11+.8;
+      s.beginPath();
+      s.arc(0,0,132+rnd()*13,j*.7,j*.7+.36+rnd()*1.4);
+      s.stroke();
+    }
+  }
+
+  sky(c,g,h) {
+    const a=g.p.action;
+    const open=g.b.pose==="exposed";
+    if(g.mode!=="fight")return;
+    if(a?.name==="eclipse") {
+      const t=a.age;
+      const reveal=1-ease((t-.32)/.29);
+      if(!reveal)return;
+      const x=800,y=h*.288;
+      c.save();
+      c.globalAlpha=(.48+.45*ease(t/.15))*reveal;
+      c.fillStyle="#140e18";c.fillRect(0,0,1600,h);
+      c.globalAlpha=reveal;
+      const r=Math.min(239,h*.28)*(.66+.34*ease(t/.21));
+      c.drawImage(this.sun,x-r,y-r,r*2,r*2);
+      if(t>=a.lead) {
+        const spread=8+145*ease((t-a.lead)/.32);
+        c.translate(x,y);c.rotate(-.24);
+        path(c,[-1070,0,-66,-5,1150,-1,42,6],"#fff1c5");
+        for(const sign of [-1,1])
+          path(c,[-784,sign*spread,0,sign*(spread*.34),885,sign*spread,-20,sign*(spread*.34+4)],"#da4828");
+      }
+      c.restore();
+    } else if(open) {
+      const shade=(1-ease(g.b.time/OPENING))*.56;
+      c.save();
+      const v=c.createRadialGradient(800,h*.56,120,800,h*.56,812);
+      v.addColorStop(0,"#31272900");v.addColorStop(1,"#08131c");
+      c.globalAlpha=shade;c.fillStyle=v;c.fillRect(0,0,1600,h);c.restore();
+    }
+  }
+
+  signature(c,e,k) {
+    c.save();
+    c.translate(e.x,e.y);
+    c.globalAlpha=(1-k)**1.5;
+    const grow=1-(1-k)**4;
+    if(e.move==="thunder") {
+      // An expanding ground stroke and airborne ink fragments.
+      for(const sign of [-1,1]) {
+        const r=sign*(47+grow*294);
+        path(c,[0,-5,r*.6,-7,r,-3,r*.82,0,r*.31,3],"#391c14");
+        path(c,[0,-4,r*.3,-6,r,-4,r*.4,-2],"#ffeaaa");
+        for(let i=0;i<17;i++){
+          const x=r*(.1+.86*((i*13)%19)/19);
+          const y=-7-4*k*(1-k)*(25+93*Math.sin(i*4.35)**2);
+          const w=sign*(2+i%6);
+          path(c,[x,y,x+w*2,y-1,x+w,y-w,x,y-w*.62],i%4?"#2a1914":"#ffb83d");
+        }
+      }
+    } else if(e.move==="bell") {
+      for(let n=0;n<2;n++) {
+        const r=Math.max(0,28+grow*155-n*37);
+        if(r)circle(c,0,0,r,null,n?"#e67e29":"#ffebac",1+4*(1-k));
+      }
+    } else if(e.move==="swallow") {
+      for(const dir of [-1,1]) {
+        const x=165+grow*123;
+        c.beginPath();
+        c.moveTo(-122,-16);
+        c.quadraticCurveTo(50,dir*80,x,dir*94);
+        c.quadraticCurveTo(32,dir*43,-122,-16);
+        c.fillStyle="#ffedbe";c.fill();
+      }
+    } else if(e.move==="bolt") {
+      const r=195+grow*115;
+      c.lineWidth=3;c.strokeStyle="#fff6c9";
+      path(c,[-r,42,-66,-5,-28,7,66,-13,46,7,r,-40],null,"#ffc147",6);
+      path(c,[-r,42,-66,-5,-28,7,66,-13,46,7,r,-40],null,"#fff6c9",2);
+    }
+    c.restore();
+  }
+
+  impact(c,e,k) {
+    c.save();
+    const moon=e.name==="eclipse";
+    const r=moon ? 750 : e.finish?295:186;
+    c.translate(e.x,e.y);
+    c.rotate(moon?-.24:e.arc==="lunge" ? -.07:e.arc==="rise"?-.89:1.08);
+    c.globalAlpha=(1-k)**1.65;
+    c.scale(.57+.43*ease(k/.33),1);
+    const color=moon?"#f02f0b":"#e87519";
+    path(c,[-r,1,-21,-11,r,0,27,12],color);
+    path(c,[-r,0,-11,-5,r*.91,0,7,5],"#fffece");
+    for(let i=0;i<12;i++) {
+      const s=i%2===0?-1:1;
+      const y=s*(7+i*4)*(1+k*2);
+      const x=r*(.6*Math.sin(i*3.8)+.2);
+      path(c,[x,y,x*.8,y+2,x-r*.36,y*.76],i%3?"#ffcd60":"#391810");
+    }
+    c.restore();
+  }
+
+  key(c,k,x,y,big) {
+    const w=big?47:36;
+    c.save();
+    c.translate(x,y);c.rotate(k==="R"?-.055:.04);
+    const hard=k==="R";
+    const pad=document.getElementById("stage").dataset.input==="xbox";
+    const touch=!pad && matchMedia("(pointer: coarse)").matches;
+    const value=pad?(hard?"RT":"RB"):touch?(hard?"Ağır":"Vur"):k;
+    path(c,[-w/2,-16,w/2,-15,w/2,16,-w/2,16],hard?"#ae2715":"#e8d4a4",hard?"#ffba70":"#fff2cf",1.6);
+    label(c,value,0,1,touch?14:big?20:18,hard?"#fff4d7":"#28170e","center",0);
+    c.restore();
+  }
+
+  hud(c,g,h) {
+    if(g.state!=="playing" || g.mode!=="fight")return;
+    const a=g.p.action;
+    if(g.b.pose==="exposed" && !a?.perfectReply && g.b.time<OPENING) {
+      const remain=1-g.b.time/OPENING;
+      c.save();
+      c.translate(800,Math.max(167,h*.215));
+      c.drawImage(this.strip,-208,-53,416,103);
+      label(c,"KUSURSUZ SAPTIRMA",0,-23,22,"#ffdf97","center",2.8);
+      this.key(c,"R",-70,14,true);
+      label(c,"Tutulma",25,15,24,paper);
+      path(c,[-120,39,120,39,120,41,-120,41],"#785534");
+      path(c,[-120*remain,38,120*remain,38,120*remain,42,-120*remain,42],"#ffca61");
+      c.restore();
+      return;
+    }
+    const live=g.technique;
+    const active=a && !a.resolved && a.route;
+    const tech=active?a:live;
+    if(!tech?.route)return;
+    const age=active?a.age:g.time-live.at;
+    const duration=tech.title ? .94 : .54;
+    if(!active && age>=duration)return;
+    const route=tech.route;
+    c.save();
+    c.globalAlpha=active?1:1-ease((age-duration+.24)/.24);
+    c.translate(61-9*(1-ease(age/.12)),165);
+    const width=route.length*54+(tech.title?Math.max(225,tech.title.length*19+95):89);
+    c.drawImage(this.strip,-32,-34,width,68);
+    for(let i=0;i<route.length;i++)this.key(c,route[i],23+i*54,0,true);
+    if(tech.title)label(c,tech.title,route.length*54+13,1,20,tech.counter?"#ffb54f":paper,"left",1.32);
+    c.restore();
   }
 }
 
@@ -1720,6 +2083,7 @@ class Illustration {
     const c=this.warning.getContext("2d");
     brush(c,0,0,720,140,"#1c1714");
     buttonPaint();
+    this.flourish=new Flourish();
     for(const canvas of document.querySelectorAll(".choice canvas")) {
       const ctx=canvas.getContext("2d");
       brush(ctx,0,15,700,134,"#181514",601);
@@ -1770,6 +2134,21 @@ class Illustration {
       this.fx=[];this.shake=0;this.red=0;this.light=0;
       this.meeting=null;this.trails=[[],[]];
     }
+    if(type==="form" && f.action?.end) {
+      const move=f.action.name;
+      if(["thunder","bell","swallow","bolt"].includes(move)) {
+        fx.push({kind:"signature",move,age:0,duration:move==="thunder" ? .47 : .32,
+          x:hit?.x??other.x,y:move==="thunder"?FLOOR:FLOOR+(hit?.y??-112)});
+      }
+    }
+    if(type==="weight") {
+      const a=f.action;
+      const x=hit?.x??other.x, y=FLOOR+(hit?.y??-112);
+      fx.push({kind:"weight",name:a.name,arc:a.arc,finish:a.end,x,y,age:0,duration:a.name==="eclipse" ? .48 : .265});
+      burst(x,y,a.end?30:19,a.end?526:402,"spark");
+      burst(f.x,FLOOR,16,206,"dust");
+      this.shake=a.end?10:6;
+    }
     if(type==="dash" || type==="step") burst(f.x,FLOOR,8,125,"dust");
     if(type==="stomp") {
       burst(f.x-32,FLOOR-183,31,390,"spark");
@@ -1800,7 +2179,7 @@ class Illustration {
     if(type==="hit" || type==="deathblow") {
       const kill=type==="deathblow";
       burst(!kill && hit?hit.x:f.x,!kill && hit?FLOOR+hit.y:FLOOR-f.y-115,kill?68:24,kill?619:377,"ink");
-      this.shake=kill?15:7;
+      this.shake=Math.max(this.shake,kill?15:7);
       if (f.face>0) this.red=.56;
       if(kill) {
         fx.push({kind:"finish",age:0,duration:.54,x:f.x,y:FLOOR-117});
@@ -1990,6 +2369,17 @@ class Illustration {
       c.globalAlpha=1;
     }
     c.rotate(lean);
+    if(!side && f.action?.name==="eclipse") {
+      const t=f.action.age;
+      if(t>.052 && t<.387) {
+        for(let i=3;i>=1;i--) {
+          c.globalAlpha=.31*(1-i/4);
+          const old=this.frames[0][t>.16 && i===1?28:27];
+          c.drawImage(old.el,old.x-i*41,old.y,old.w,old.h);
+        }
+        c.globalAlpha=1;
+      }
+    }
     if(side && game.phase && game.mode!=="end" && f.pose!=="dead") {
       for(let i=0;i<18;i++) {
         const d=(t*.75+i*.153)%1;
@@ -2017,7 +2407,7 @@ class Illustration {
     if(!locked && f.action && !f.action.resolved) {
       const left=f.action.lead-f.action.age;
       const peril=side && game.danger;
-      const charged=f.action.name==="charge";
+      const charged=f.action.name==="charge" || f.action.heavy;
       const blade=BLADES[side][n];
       if(blade && (peril || charged || (side && left<=.154))) {
         const [hx,hy,tx,ty]=blade;
@@ -2079,7 +2469,11 @@ class Illustration {
   effects(c,dt) {
     for(const e of this.fx) {
       const k=e.age/e.duration;
-      if(e.kind==="clash") {
+      if(e.kind==="signature") {
+        this.flourish.signature(c,e,k);
+      } else if(e.kind==="weight") {
+        this.flourish.impact(c,e,k);
+      } else if(e.kind==="clash") {
         this.drawClash(c,e,k);
       } else if(e.kind==="sweep" || e.kind==="thrust") {
         c.save();c.translate(e.x,e.y);
@@ -2204,6 +2598,7 @@ class Illustration {
     c.scale(cover,cover);
     c.translate(-800,-h*.5);
     this.backdrop(c,game,h);
+    this.flourish.sky(c,game,h);
     c.restore();
     const floor=h*.81;
     const focusX=impact?impact.x-this.camera:0;
@@ -2238,6 +2633,7 @@ class Illustration {
     this.shake*=Math.exp(-dt*17);
     this.red*=Math.exp(-dt*5);
     this.light*=Math.exp(-dt*16);
+    this.flourish.hud(c,game,h);
     drawMeter(c,this.panels[0],p,0,game.flasks,this.clock);
     drawMeter(c,this.panels[1],b,1,2-game.count,this.clock);
   }
@@ -2255,7 +2651,7 @@ function xboxSnapshot(pad,previous) {
     left:key(14)||axis(-x,"left"),right:key(15)||axis(x,"right"),
     up:key(12)||axis(-y,"up"),down:key(13)||axis(y,"down"),
     jump:key(0),dash:key(1),heal:key(2),choose:key(3),
-    guard:key(4),attack:key(5),view:key(8),menu:key(9)
+    guard:key(4),attack:key(5),heavy:!!pad.buttons?.[7]?.pressed || (pad.buttons?.[7]?.value||0)>(previous.heavy ? .18 : .4),view:key(8),menu:key(9)
   };
 }
 
@@ -2322,9 +2718,13 @@ class XboxPad {
       this.command("pause");
       return;
     }
+    if((state==="help" || state==="paused") && pressed("attack")) {
+      this.command("techniques");
+      return;
+    }
     if(state==="playing") {
       // Apply direction and takeoff before the action in a simultaneous press.
-      for(const key of ["left","right","jump","dash","guard","attack","heal"]) {
+      for(const key of ["left","right","jump","dash","guard","heavy","attack","heal"]) {
         const move=key==="left" || key==="right";
         if(!this.active.has(key) && (pressed(key) || (move && keys[key]))) {
           this.active.add(key);
@@ -2402,6 +2802,26 @@ selectors.forEach((el,i)=>{
   }
 });
 
+function showForms(open) {
+  const allowed=game.state==="paused" || game.state==="help";
+  byId("formsToggle").hidden=!allowed;
+  byId("formsToggle").setAttribute("aria-expanded",String(open));
+  byId("formsLabel").textContent=open?"Kontroller":"Kombolar";
+  byId("formList").hidden=!open;
+  byId("guideText").hidden=!allowed || open;
+  if(allowed)byId("heading").textContent=open?"Kombolar":game.state==="paused"?"Duraklatıldı":"Nasıl Oynanır?";
+  if(open) {
+    const keys=stage.dataset.input==="xbox"?{J:"RB",R:"RT",K:"LB"}:
+      matchMedia("(pointer: coarse)").matches?{J:"Hafif",R:"Ağır",K:"Blok"}:{J:"J",R:"R",K:"K"};
+    for(const symbol of byId("formList").querySelectorAll("kbd"))symbol.textContent=keys[symbol.dataset.symbol];
+  }
+}
+function toggleForms() {
+  if(game.state==="playing" || game.state==="ready")pause();
+  if(game.state==="paused" || game.state==="help")showForms(byId("formList").hidden);
+}
+byId("formsToggle").addEventListener("click",toggleForms);
+
 function showState() {
   const state=game.state;
   const paused=state==="paused",help=state==="help";
@@ -2415,10 +2835,10 @@ function showState() {
   byId(overlay.hidden?"startSlot":"actionSlot").appendChild(action);
   byId("restart").hidden=!paused;
   byId("alternatives").hidden=!paused && !finished;
-  byId("guideText").hidden=finished;
+  showForms(false);
   byId("menu").hidden=finished;
   byId("results").textContent=finished?
-    Math.round(game.duration)+" sn   ·   "+game.parries+" saptırma   ·   "+game.count+" bitirici vuruş":"";
+    Math.round(game.duration)+" sn   ·   "+game.parries+" saptırma   ·   "+game.perfects+" kusursuz   ·   "+game.count+" bitirici vuruş":"";
   byId("announce").textContent=headings[state]||"";
   if(paused || help) icon("menu","play",paused?"Devam et (Esc)":"Geri dön (Esc)");
   else if (state==="playing") icon("menu","pause","Duraklat (Esc)");
@@ -2496,13 +2916,17 @@ function setHeld(key,source,down) {
 }
 
 function inputMode(mode) {
-  if(stage.dataset.input!==mode)stage.dataset.input=mode;
+  if(stage.dataset.input!==mode) {
+    stage.dataset.input=mode;
+    if(!byId("formList").hidden)showForms(true);
+  }
 }
 const xbox=new XboxPad({
   command(name) {
     switch(name) {
       case "primary":primary();break;
       case "pause":pause();break;
+      case "techniques":toggleForms();break;
       case "choose":choose();break;
       case "restart":start();break;
       case "mute":mute();break;
@@ -2541,7 +2965,7 @@ byId("audioHint").addEventListener("click",unlockOnGesture);
 
 const controls={
   KeyA:"left",ArrowLeft:"left",KeyD:"right",ArrowRight:"right",
-  KeyJ:"attack", KeyK:"guard", KeyS:"dash", KeyL:"dash", ShiftLeft:"dash",ShiftRight:"dash",
+  KeyJ:"attack", KeyR:"heavy", KeyK:"guard", KeyS:"dash", KeyL:"dash", ShiftLeft:"dash",ShiftRight:"dash",
   Space:"jump", KeyW:"jump",ArrowUp:"jump",KeyQ:"heal"
 };
 
@@ -2562,6 +2986,7 @@ window.addEventListener("keydown",e=>{
   if(controls[e.code] && game.state==="playing" && e.target instanceof HTMLButtonElement) e.target.blur();
   if(e.code==="KeyM") mute();
   else if(e.code==="KeyF") fullscreen();
+  else if(e.code==="KeyC") toggleForms();
   else if(e.code==="Escape" || e.code==="KeyP") pause();
   else if(e.code==="Enter") primary();
   else if (game.state==="ready" && controls[e.code]) {
