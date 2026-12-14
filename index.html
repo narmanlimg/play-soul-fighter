@@ -176,6 +176,8 @@ h1 {font-size:min(3.15cqw,6cqh); font-weight:normal; letter-spacing:.12em; margi
   
   
   
+  
+  
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -305,6 +307,179 @@ if(typeof module!=="undefined") module.exports={ART_FILES,HEROES,ARENAS};
 
 "use strict";
 
+// All motion is authored in facing-local stage units. A pose is the guard's
+// x, y and angle in degrees, followed by torso pitch, weight shift and sink.
+// Hands, blade, tip trail, collision and deflection use the same joint angles.
+const Kinetics=(()=>{
+  const rad=Math.PI/180,span=112;
+  const sat=x=>Math.max(0,Math.min(1,x));
+  const smooth=x=>sat(x)**2*(3-2*sat(x));
+  const mix=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k);
+  const rest=(boss)=>boss?[52,-100,25,0,0,0]:[48,-118,-39,0,0,0];
+  const guard=[46,-133,-82,-4,-2,6];
+
+  // A short link changes the beginning of a stroke, never its active arc.
+  // Negative beats below are fractions of startup, positive beats are seconds.
+  const cuts={
+    fall:[
+      [-.76,35,-174,-84,-6,-7,1],[-.53,20,-219,-139,-9,-9,-3],
+      [-.28,43,-205,-91,1,0,-2],[0,63,-156,-23,15,12,7],
+      [.032,75,-124,-6,19,16,13],[.094,67,-87,31,22,15,20],
+      [.155,49,-75,33,17,9,15]],
+    power:[
+      [-.75,39,-171,-78,-5,-4,-1],[-.51,15,-224,-147,-11,-8,-5],
+      [-.36,1,-224,-166,-13,-14,1],[-.22,23,-226,-123,-5,-3,-4],
+      [-.11,54,-193,-70,8,7,1],[0,72,-149,-23,19,16,13],
+      [.036,85,-113,3,23,22,20],[.086,74,-74,34,27,23,26],
+      [.158,48,-60,28,23,18,28],[.255,42,-66,27,18,11,23]],
+    rise:[
+      [-.71,38,-130,-7,5,-5,8],[-.46,34,-87,32,10,-6,15],[-.25,49,-79,42,16,1,22],
+      [0,76,-118,-4,17,14,12],[.047,69,-161,-32,12,12,6],
+      [.105,36,-205,-88,-1,5,-2],[.16,23,-205,-122,-6,-3,-3]],
+    cross:[
+      [-.45,33,-172,-104,-7,-6,0],[-.21,55,-171,-63,6,1,3],
+      [0,70,-143,-19,14,10,6],[.043,76,-123,-5,19,14,10],
+      [.108,49,-95,20,13,8,12]],
+    draw:[
+      [-.43,19,-96,16,12,-6,13],[-.21,31,-110,-6,13,0,14],
+      [0,69,-138,-19,18,14,9],[.057,77,-161,-28,13,16,6],
+      [.127,53,-181,-65,4,4,4]],
+    lunge:[
+      [-.54,16,-119,-14,7,-14,11],[-.28,11,-128,-2,11,-18,16],
+      [-.13,38,-127,-4,16,-2,18],[0,87,-123,-4,22,24,16],
+      [.079,88,-122,-3,23,25,17],[.165,61,-113,-2,16,11,12]],
+    pierce:[
+      [-.7,38,-128,-14,3,-9,6],[-.43,22,-138,-4,8,-14,10],
+      [-.22,12,-138,0,9,-19,15],[-.11,45,-134,2,15,1,17],
+      [0,92,-118,2,21,26,19],[.081,92,-118,2,22,27,20],
+      [.18,66,-110,1,16,12,14],[.25,40,-116,2,9,3,8]],
+    low:[
+      [-.68,29,-89,21,13,-8,28],[-.36,17,-76,36,19,-13,35],
+      [-.15,35,-60,22,23,-5,41],[0,74,-47,14,26,19,47],
+      [.077,81,-47,12,25,24,45],[.18,61,-75,8,21,13,33]],
+    dive:[
+      [-.55,26,-196,-95,2,-4,1],[-.21,60,-152,-26,17,5,0],
+      [0,67,-103,30,21,10,1],[.064,58,-84,48,22,8,3],
+      [.146,44,-87,24,16,6,4]]
+  };
+
+  // Shape-preserving Hermite interpolation. Zero tangents at reversals keep
+  // arcs within their authored reach, even for compressed combo windups.
+  function tangent(a,b,h,k) {
+    return a*b<=0?0:(h+k)/(h/a+k/b);
+  }
+  function sample(keys,t) {
+    let i=1;
+    while(i<keys.length && keys[i][0]<t)i++;
+    if(i===keys.length)return keys[i-1].slice(1);
+    const p=keys[i-2],a=keys[i-1],b=keys[i],q=keys[i+1];
+    const h=b[0]-a[0],u=sat((t-a[0])/h),result=[];
+    for(let n=1;n<a.length;n++){
+      const slope=(b[n]-a[n])/h;
+      const v=p?tangent((a[n]-p[n])/(a[0]-p[0]),slope,h,a[0]-p[0]):0;
+      const w=q?tangent(slope,(q[n]-b[n])/(q[0]-b[0]),q[0]-b[0],h):0;
+      result.push(a[n]+(b[n]-a[n])*smooth(u)+h*u*(1-u)*((1-u)*v-u*w));
+    }
+    return result;
+  }
+  function stroke(a,boss=false,age=a.age) {
+    if(!a.track || a.track.arc!==a.arc){
+      const first=a.track?a.track.pose:a.launch;
+      const offset=a.track?Math.min(age,a.lead*.75):0;
+      const keys=[[offset,...(first||rest(boss))]];
+      const arc=cuts[a.arc];
+      for(const [t,...pose] of arc) {
+        const time=t<0?a.lead+(a.lead-offset)*t:a.lead+t;
+        // A short, fast swing still passes through a preparation pose.
+        if(t<0 && (time-offset<.028 || a.lead-time<.022))continue;
+        keys.push([time,...pose]);
+      }
+      const last=keys[keys.length-1][0];
+      const finish=boss?a.lead+a.follow+a.recovery:a.recovery;
+      keys.push([Math.max(last+.072,finish),...rest(boss)]);
+      a.track={arc:a.arc,keys};
+    }
+    return a.track.pose=sample(a.track.keys,age);
+  }
+  function blade(pose,face=1) {
+    const [x,y,degrees]=pose,angle=degrees*rad;
+    return [face*x,y,face*(x+span*Math.cos(angle)),y+span*Math.sin(angle)];
+  }
+  function bind(attacker,defender,a) {
+    const p=stroke(a,attacker.face<0);
+    const [x,y,u,v]=blade(p);
+    const distance=Math.abs(attacker.x-defender.x);
+    const ratio=Math.max(.13,Math.min(.96,(distance-51-x)/Math.max(1,u-x)));
+    const along=x+(u-x)*ratio,level=y+(v-y)*ratio;
+    const blockY=Math.min(-95,level+defender.y-attacker.y+42);
+    const dy=Math.max(0,blockY-level-defender.y+attacker.y);
+    const blockX=distance-along-dy*Math.cos(-78*rad)/Math.sin(78*rad);
+    return {attack:p,guard:[blockX,blockY,-78,3,3,7],
+      x:attacker.x+attacker.face*along,y:level-attacker.y};
+  }
+
+  function update(f,game,dt) {
+    const boss=f===game.b,a=f.action,clash=game.clash;
+    const home=rest(boss),prev=f.body||home;
+    const t=game.time;
+    const moving=f.moving && !f.y;
+    const direction=f.moving*f.face;
+    f.prevBody=prev;
+    f.gait=(f.gait||0)+(Number(!!moving)-(f.gait||0))*(1-Math.exp(-dt*(moving?29:22)));
+    // The rear foot trails the hip through a lunge, then steps back under it.
+    const movingIn=a && !a.resolved?Math.max(0,(f.x-f.prevX)*f.face):0;
+    f.trailFoot=Math.min(38,((f.trailFoot||0)+movingIn)*Math.exp(-(movingIn?3:21)*dt));
+    const drive=a?.committed?(1-a.travelLeft/a.committed):0;
+    f.leadFoot=Math.sin(Math.PI*drive)*Math.min(1,(a?.committed||0)/62);
+    const k=f.gait,cycle=(f.stride||0)*Math.PI;
+    const bounce=Math.sin(cycle)**2;
+    const breath=Math.sin(t*3.9+(boss?2:0));
+    if(f.pose==="guard" || (boss && f.pose==="idle" && game.p.action &&
+      !game.p.action.resolved && game.distance<301 && game.p.action.lead-game.p.action.age<.115)){
+      home.splice(0,6,...guard);
+    }
+    home[1]+=breath*2-k*5*bounce;
+    home[2]+=breath*1.8+k*Math.sin(cycle*2)*3;
+    home[3]+=breath*.7+k*direction*5;
+    home[5]+=breath*1.3+k*(6-5*bounce);
+    if(f.y>0) {home[1]-=16;home[2]-=14;home[3]+=8}
+    else home[5]+=12*Math.sin(Math.PI*sat((t-f.landed)/.115));
+    if(f.pose==="retreat"){home[3]-=8;home[1]-=12;home[2]-=9}
+    const hit=clash?.joint;
+    if(hit && t-clash.at<.00001){
+      f.body=f.prevBody=f===clash.attacker?hit.attack:hit.guard;
+      if(a && a.age===0)a.launch=f.body;
+    } else if(f.pose==="hurt") {
+      const shock=[45,-116,boss?12:-38,-19,-12,6];
+      f.body=mix(shock,home,smooth(f.time/.19));
+    } else if(f.pose==="dash") {
+      const k=Math.sin(Math.PI*sat(f.time/.265));
+      const tuck=f.dash===1?[37,-103,-15,21,12,26]:[51,-126,-60,-9,-14,20];
+      f.body=mix(home,tuck,k);
+    } else if(f.pose==="exposed" && f.opening==="perfect") {
+      const stagger=f.time<.17?[41,-162,-28,-16,-8,11]:[46,-72,27,13,1,25];
+      f.body=mix(prev,f.time<.54?stagger:home,1-Math.exp(-dt*18));
+    } else if(a && !a.bounced) {
+      f.body=stroke(a,boss);
+    } else {
+      if(hit && f===clash.attacker) {
+        const recoil=Math.sin(Math.PI*sat((t-clash.at)/.168));
+        home[0]-=8*recoil;
+        home[1]-=57*recoil;
+        home[2]-=51*recoil;
+        home[3]-=13*recoil;
+      }
+      f.body=mix(prev,home,1-Math.exp(-dt*(f.pose==="guard"?38:24)));
+    }
+  }
+  return {blade,stroke,rest,bind,update,mix,sample};
+})();
+if(typeof module!=="undefined")module.exports=Kinetics;
+
+"use strict";
+
+const joints=typeof module!=="undefined"?require("./kinetics.js"):Kinetics;
+
 // Nine additional drawings per fighter. The last three values in each cell
 // register the planted feet, baseline and reference height in the source.
 const CUT_ATLAS=[
@@ -423,7 +598,7 @@ function swingDrawing(action) {
 // Clip the blade segment to a gameplay rectangle in world coordinates.
 // Sample between the painted poses to catch targets crossed between keys.
 function bladeHit(a,d,action) {
-  const blade=BLADES[a.face===1?0:1][swingDrawing(action)];
+  const blade=joints.blade(joints.stroke(action,a.face<0),a.face);
   const line=[blade[0]+a.x,blade[1]-a.y,blade[2]+a.x,blade[3]-a.y];
   const previous=action.segment||line;
   action.segment=line;
@@ -506,6 +681,10 @@ function swordContact(contact) {
   const {attacker:a,defender:d}=contact;
   const aSide=a.face===1?0:1;
   if(contact.kind==="punish")return {contact,attack:29,guard:18,x:d.x+73,y:-13,gap:0};
+  if(contact.joint) {
+    const {x,y}=contact.joint;
+    return {contact,attack:14,guard:6,x,y,gap:0};
+  }
   let best;
   // Choose complementary drawings with a crossing inside both blades. At the
   // limits of range use the nearest points, including different jump heights.
@@ -587,19 +766,20 @@ if(typeof module!=="undefined") module.exports={currentDrawing,swordContact,BLAD
 // Attack data drives animation, collision windows and recovery for both sides.
 // Combat uses simulation seconds. Input, impact stops and transitions use real time.
 const FIGHT_PACE=.80;
+const kinematics=typeof module!=="undefined"?require("./kinetics.js"):Kinetics;
 const collision=typeof module!=="undefined"?require("./motion.js"):{bladeHit};
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const ease=x=>clamp(x,0,1)**2*(3-2*clamp(x,0,1));
 const strike=(arc,lead,travel,damage,strain,follow,recovery,active=.075)=>
   ({arc,lead,travel,damage,strain,follow,recovery,active});
 const PLAYER={
-  cut:    strike("fall",  .208, 87, 9, 6,.338,.435),
-  lift:   strike("rise",  .183, 58, 8, 6,.322,.423),
-  quick:  strike("draw", .175, 60, 8, 7,.314,.405),
+  cut:    strike("fall",  .184, 34, 9, 6,.313,.435),
+  lift:   strike("rise",  .175, 41, 8, 6,.305,.423),
+  quick:  strike("draw", .166, 42, 8, 7,.314,.405),
   riposte:strike("cross", .116, 93,13,10,.252,.35),
   pursuit:strike("cross", .166,127,10, 7,.325,.452),
-  charge: strike("lunge",.463,166,19,14,.673,.789,.093),
-  hammer:   strike("power", .475,148,23,21,.645,.82,.085),
+  charge: strike("lunge",.463,146,19,14,.673,.837,.093),
+  hammer:   strike("power", .475,107,23,21,.645,.91,.085),
   crescent: strike("rise",  .292,102,17,15,.435,.584,.082),
   returnCut:strike("cross", .154, 91,11, 8,.278,.393),
   bell:     strike("power", .328,115,21,23,.614,.803,.084),
@@ -608,7 +788,7 @@ const PLAYER={
   bolt:     strike("lunge", .289,181,24,13,.566,.709,.098),
   eclipse:  strike("draw",  .236,153,31,27,.517,.687,.105),
   plunge:   strike("dive",  .251,117,18,17,.462,.595,.15),
-  air:    strike("dive",  .187, 85,12, 9,.392,.51,.143)
+  air:    strike("dive",  .187, 60,12, 9,.392,.51,.143)
 };
 // J and R denote light and heavy inputs, independently of the device.
 // A clean hit or a normal block opens one follow-up. Deflection takes priority.
@@ -628,14 +808,15 @@ const FORMS={
 };
 const PERFECT=.092,OPENING=.68;
 const CUTS={
-  cut:    strike("fall",  .57, 110,16,24,.16,.38),
-  return: strike("rise",  .29,  71,13,20,.13,.32),
+  cut:    strike("fall",  .57, 62,16,24,.16,.38),
+  return: strike("rise",  .29,  51,13,20,.13,.32),
   counter:strike("cross", .387, 75,17,27,.14,.35),
   flurry: strike("cross", .228, 58,11,19,.105,.28),
-  heavy:  strike("power", .923,158,27,43,.3,.57),
-  sweep:  strike("low",   .748,147,21,33,.21,.48,.107),
+  heavy:  strike("power", .923,114,27,43,.3,.57),
+  sweep:  strike("low",   .748, 83,21,33,.21,.48,.107),
   thrust: strike("pierce",.702,235,24,36,.22,.48,.096),
-  chase:  strike("fall",  .497,218,18,27,.145,.37)
+  chase:  strike("fall",  .497,178,18,27,.145,.37),
+  check:  strike("cross", .259,155,14,20,.145,.34)
 };
 
 // A response is selected at a decision point, not at fixed times in a fight.
@@ -691,6 +872,7 @@ class Duel {
     this.round=0;
     this.answers=0;
     this.nextRetreat=2;
+    this.spacingUntil=0;
     this.lastHit=null;
     this.lastGuard=-5;
     this.mistakes=0;
@@ -769,7 +951,7 @@ class Duel {
     }
     if(key==="jump" && p.y>0 && this.time<this.stompUntil && this.distance<220) {
       this.stompUntil=0;
-      p.vy=331;
+      p.vy=Math.min(265,Math.sqrt(Math.max(0,2*2280*(98-p.y))));
       this.kickUntil=this.time+.162;
       b.vx=173;
       this.notify("stomp",b,p);
@@ -782,24 +964,25 @@ class Duel {
     if(key==="jump" && p.y===0 && (free || p.pose==="attack") && this.time>=this.lockUntil) {
       if(!a)pose(p,"idle");
       else if(a.name==="hammer" && a.age<.125) {
-        Object.assign(a,PLAYER.plunge,{name:"plunge",restore:0,travelLeft:PLAYER.plunge.travel});
+        Object.assign(a,PLAYER.plunge,{name:"plunge",committed:undefined,restore:0,travelLeft:PLAYER.plunge.travel});
       }
       else if(a.holdable && !a.started && a.age<.125) {
         // Simultaneous takeoff is the same aerial slash as jump then attack.
         // Keep the clock, travel already used and any sound already emitted.
         const used=a.travel-a.travelLeft;
-        Object.assign(a,PLAYER.air,{name:"air",route:"J",title:null,end:false,holdable:false,travelLeft:Math.max(0,PLAYER.air.travel-used)});
+        Object.assign(a,PLAYER.air,{name:"air",committed:undefined,route:"J",title:null,end:false,holdable:false,travelLeft:Math.max(0,PLAYER.air.travel-used)});
       } else {
         // An ongoing swing can leave the ground without rearming its hit.
         a.holdable=false;
       }
-      p.vy=798;p.y=1;
+      p.vy=632;p.y=1;
       this.notify("step",p);
       return true;
     }
-    const cancel=a && (a.age<Math.min(.105,a.lead*.49) || a.age>a.lead+.077);
+    // A whiff commits the remaining recovery. Connected attacks can link early.
+    const cancel=a && (a.age<Math.min(.105,a.lead*.49) || (a.resolved && !a.missed && a.age>a.lead+.077));
     const defend=key==="guard" && (cancel || (p.pose==="repelled" && p.time>=.058));
-    const link=strike && ((a && a.age>=a.follow) ||
+    const link=strike && ((a && !a.missed && a.age>=a.follow) ||
       (p.pose==="dash" && p.time>.15) || (p.pose==="repelled" && p.time>=p.delay));
     if(!free && !defend && !link)return false;
     if(this.time<this.lockUntil && !defend && key!=="guard")return false;
@@ -890,7 +1073,7 @@ class Duel {
     const player=f===this.p;
     const lead=move.lead*(player || !this.phase?1:.925);
     pose(f,player?"attack":"prepare");
-    f.action={...move,lead,name,age:0,resolved:false,protectedMove,
+    f.action={...move,lead,name,age:0,resolved:false,protectedMove,launch:f.body,
       travelLeft:move.travel,cued:false,segment:null};
     if(player) {
       f.action.holdable=["cut","lift","quick"].includes(name);
@@ -918,10 +1101,10 @@ class Duel {
     if(!a)return;
     const player=f===this.p;
     a.age+=dt;
-    if(player && a.holdable && a.age>=.166) {
+    if(player && a.holdable && a.age>=.151) {
       a.holdable=false;
       if(this.held.has("attack") && !["attack","heavy"].includes(this.buffer?.key)) {
-        Object.assign(a,PLAYER.charge,{name:"charge",travelLeft:PLAYER.charge.travel,
+        Object.assign(a,PLAYER.charge,{name:"charge",committed:undefined,travelLeft:PLAYER.charge.travel,
           segment:null,cued:false,route:"",title:null,end:true});
         this.resetString();
         this.notify("charge",f);
@@ -934,7 +1117,12 @@ class Duel {
     }
     const drive=a.travel>130 ? .189 : Math.min(.135,a.lead*.79);
     if(left<=drive && !a.resolved) {
-      const step=travelStep(drive-left,dt,drive)*a.travel;
+      // Commit the step at launch. Backing out after that point can evade it.
+      if(a.committed===undefined) {
+        a.committed=Math.min(a.travelLeft,Math.max(0,this.distance-(this.pinning?214:165)));
+        a.travelLeft=a.committed;
+      }
+      const step=travelStep(drive-left,dt,drive)*a.committed;
       // Leave room between the fighters for the planted foot and low blade.
       const amount=Math.max(0,Math.min(a.travelLeft,step,this.distance-(this.pinning?214:165)));
       f.x+=f.face*amount;
@@ -973,6 +1161,7 @@ class Duel {
     const base={block:[6,.44],turn:[11,1.05],parry:[10,.96],perfect:[16,1.21],punish:[15,1.22]}[kind];
     this.freeze=(base[0]+(a.heavy?5:heavy?3:0))/120;
     this.clash={kind,defender,attacker,arc:a.arc,power:base[1]*(a.heavy && kind==="block"?1.66:heavy?1.24:1),at:this.time};
+    if(kind!=="punish")this.clash.joint=kinematics.bind(attacker,defender,a);
     this.notify(kind,defender,attacker,this.clash);
   }
 
@@ -981,7 +1170,7 @@ class Duel {
     const incoming=b.action;
     const stillAttacking=incoming && (incoming.protectedMove || incoming.lead-incoming.age<.175 ||
       incoming.arc==="power" || incoming.arc==="low" || incoming.arc==="pierce");
-    const canPunish=b.pose==="exposed" || b.pose==="recover" || b.pose==="hurt" ||
+    const canPunish=incoming?.missed || b.pose==="exposed" || b.pose==="recover" || b.pose==="hurt" ||
       (incoming && incoming.resolved && !this.combo.length && incoming.exposed);
     // An early light windup can be interrupted. A charged blow or a riposte
     // already in motion carries through, leaving the attacking player committed.
@@ -1156,7 +1345,9 @@ class Duel {
     if(a.age>a.lead+a.active) {
       if(f===this.p) {this.route="";this.routeUntil=0;this.technique=null}
       a.resolved=true;
+      a.missed=true;
       a.exposed=true;
+      if(f===this.b)this.combo=[];
       return;
     }
     if(!a.started) {
@@ -1189,11 +1380,11 @@ class Duel {
     switch(p.pose) {
       case "guard":
         if(!this.held.has("guard") && p.time>Math.max(this.window,.091))pose(p,"idle");
-        this.walk(p,this.direction,150,dt);
+        this.walk(p,this.direction,this.direction<0?124:150,dt);
         break;
       case "idle":
         if(this.held.has("guard")) {pose(p,"guard");this.window=0}
-        this.walk(p,this.direction,p.y>0?317:415,dt);
+        this.walk(p,this.direction,p.y>0?236:this.direction<0?220:292,dt);
         break;
       case "attack":
         if(p.action.age>=p.action.recovery)pose(p,"idle");
@@ -1228,22 +1419,41 @@ class Duel {
   enemy(dt) {
     const {p,b}=this;
     const distance=this.distance;
+    // React to visible recovery only. A heavy miss at the edge of the blade
+    // can be checked, while an opponent outside the check range remains safe.
+    if((b.pose==="idle" || b.pose==="guard") && p.action?.missed &&
+       !p.action.checked && distance<375 && p.action.recovery-p.action.age>.10 && (b.pose==="guard" || this.wait<=0)) {
+      p.action.checked=true;
+      this.choose(["check"]);
+      return;
+    }
     switch(b.pose) {
       case "idle": {
         b.moving=0;
         this.wait-=dt;
         if(this.wait>0)return;
-        if((p.pose==="heal" || distance>350 && this.round>0) && distance<407) {
+        const book=CHAINS[this.phase],sequence=book[this.round%book.length];
+        const next=p.posture>76 && p.pose==="guard"?["heavy","return"]:sequence;
+        const reach={cut:244,counter:245,heavy:301,thrust:372}[next[0]]||242;
+        if(distance<389 && (p.pose==="heal" || (this.round && distance>350 && next[0]!=="thrust"))) {
           this.choose(this.phase?["chase","return"]:["chase"]);
           return;
         }
-        if(distance>254) {
-          this.walk(b,-1,this.phase?458:396,dt);
+        // Take the tip of the next move's range, giving ground only once
+        // per exchange. A corner or sustained pressure can deny the retreat.
+        if(distance>reach) {
+          this.walk(b,-1,distance>435?352:this.phase?294:252,dt);
           return;
         }
-        const book=CHAINS[this.phase];
-        const sequence=book[this.round++%book.length];
-        this.choose(p.posture>76 && p.pose==="guard"?["heavy","return"]:sequence);
+        if(this.round && distance<reach-36 && b.x<1450 && !this.spacingUntil)
+          this.spacingUntil=this.time+(this.phase ? .13 : .19);
+        if(this.time<this.spacingUntil && distance<reach-9 && b.x<1450) {
+          this.walk(b,1,192,dt);
+          return;
+        }
+        this.spacingUntil=0;
+        this.round++;
+        this.choose(next);
         break;
       }
       case "exposed":
@@ -1372,9 +1582,17 @@ class Duel {
   walk(f,dir,speed,dt) {
     f.moving=dir;
     if (!dir) return;
-    f.x+=dir*speed*dt;
+    const same=f.lastDirection===dir && this.time-f.walkAt<.025;
+    f.walkAt=this.time;
+    f.lastDirection=dir;
+    f.walkTime=same?f.walkTime+dt:dt;
+    const amount=speed*dt*(.56+.44*ease(f.walkTime/.057));
+    const dx=dir>0?Math.min(1477-f.x,amount):Math.max(123-f.x,-amount);
+    f.x+=dx;
+    if(f.y>0)return;
     const previous=Math.floor(f.step);
-    f.step=(f.step+dt*speed/87)%2;
+    f.stride=((f.stride||0)+dx*f.face/54+2)%2;
+    f.step=(f.step+Math.abs(dx)/54)%2;
     if (Math.floor(f.step)!==previous && f.y===0) this.notify("step",f);
   }
 
@@ -1423,6 +1641,12 @@ class Duel {
       return;
     }
     this.time+=dt;
+    this.advanceFighters(dt,elapsed);
+    kinematics.update(this.p,this,dt);
+    kinematics.update(this.b,this,dt);
+  }
+
+  advanceFighters(dt,elapsed) {
     if(this.clash && this.time-this.clash.at>.178)this.clash=null;
     const {p,b}=this;
     this.integrate(p,dt);
@@ -2053,6 +2277,229 @@ class Inkwork {
 
 "use strict";
 
+// Registers individual costume pieces to the facing-local skeleton. Each
+// outline follows a seam in the original drawing, in stage units. Coordinates
+// are independent of atlas resolution and are mirrored once for the guardian.
+const CLOTH=[
+  {ink:"#291f1c",base:"#c7ad8b",shadow:"#706259",light:"#fff0ce",trim:"#4c3024",
+   chest:"M-160 -260H155V-165L33 -166L19 -149L13 -136L0 -138L-16 -158L-36 -155L-47 -137H-160Z",
+   arm:"M-41 -141L-39 -159Q-32 -191 -12 -176Q1 -165 3 -138L-7 -139L-13 -134L-32 -124L-53 -126Z",
+   apron:"M-19 -117L0 -120L13 -108L19 -98L20 -67L9 -62L0 -72L-6 -60L-19 -64L-14 -85L-35 -74L-72 -80L-42 -108Z",
+   rear:[-67,-45,-89,-13],front:[63,-51,82,-13]},
+  {ink:"#091721",base:"#057181",shadow:"#0a3947",light:"#4fc6cf",trim:"#f2bd51",
+   chest:"M-160 -265H142V-158L23 -153L20 -136L8 -121L0 -134L-23 -149L-47 -133L-160 -96Z",
+   arm:"M-39 -139L-31 -158Q-26 -174 -9 -158L8 -127Q-12 -111 -26 -111L-47 -121Z",
+   apron:"M-35 -112L0 -109L8 -102L18 -91L39 -65L22 -65L11 -57L-4 -63L-19 -60L-29 -67L-49 -51L-96 -58L-87 -90Z",
+   rear:[-65,-44,-83,-14],front:[62,-53,77,-14]},
+  {ink:"#231820",base:"#d78a17",shadow:"#694014",light:"#ffd466",trim:"#261922",
+   chest:"M-164 -272H154V-166L33 -166L22 -149L12 -125L1 -147L-19 -151L-47 -140L-155 -98Z",
+   arm:"M-45 -131L-33 -164Q-14 -192 2 -163L13 -135Q-7 -139 -38 -112L-52 -121Z",
+   apron:"M-27 -118L-2 -116L14 -100L21 -78L20 -62L7 -66L-11 -70L-20 -72L-59 -78L-89 -94L-51 -113Z",
+   rear:[-65,-45,-86,-13],front:[61,-51,83,-14]},
+  {ink:"#150f12",base:"#47322b",shadow:"#251f25",light:"#b68c57",trim:"#d4ad61",
+   chest:"M-158 -266H125V-171L33 -169L25 -151L18 -136L16 -117L3 -116L-8 -133L-25 -147L-44 -153L-55 -125L-160 -105Z",
+   arm:"M-58 -135L-41 -180L-6 -172L-13 -140L-20 -136L-43 -131Z",
+   apron:"M-52 -118L-11 -117L10 -105L25 -92L54 -79L63 -71L32 -54L23 -23L-19 -16L-40 -48L-91 -70L-112 -41L-114 -103Z",
+   rear:[-55,-45,-70,-12],front:[52,-47,67,-12]}
+];
+
+class FighterRig {
+  constructor(frame,index) {
+    const boss=index===3;
+    this.boss=boss;
+    this.index=index;
+    this.fabric=CLOTH[index];
+    const f=this.fabric;
+    // Cache the cutouts at full detail. No canvas readback on the render path.
+    const piece=(mask,x,y,w,h)=>{
+      const el=surface(w*2,h*2),c=el.getContext("2d");
+      c.scale(2,2);c.translate(-x,-y);
+      c.clip(new Path2D(mask));
+      if(boss)c.scale(-1,1);
+      c.drawImage(frame.el,frame.x,frame.y,frame.w,frame.h);
+      return ctx=>ctx.drawImage(el,x,y,w,h);
+    };
+    this.torso=piece(f.chest,-160,-275,240,198);
+    this.sleeve=piece(f.arm,-64,-190,92,90);
+    this.sash=piece(f.apron,-98,-122,172,125);
+    this.legs=[-1,1].map(s=>{
+      const coords=s<0?f.rear:f.front;
+      const [kx,ky,ax,ay]=coords;
+      const left=s<0?-132:-5;
+      const top=boss?-81:-96;
+      const end=boss?-36:-19;
+      const bottom=s<0?
+        "M-130 -26L-69 -39L-61 -21L-69 6H-130Z":
+        "M58 -31L86 -40L134 4L61 5Z";
+      const belt=s<0?
+        "M-52 -92L-19 -106L6 -98L0 -32L-57 -12L-74 -25L-87 -52Z":
+        boss?"M2 -82L38 -78L70 -62L72 -36L30 -27L0 -43Z":"M-3 -99L34 -96L69 -82L92 -52L75 -35L52 -13L-1 -37Z";
+      const boot=piece(`M${kx-14} ${ky-5}h28L${ax+10} ${ay+2}h-20Z`,left,-66,140,67);
+      const sandal=piece(bottom,left,-22,140,30);
+      const pants=piece(belt,left,top,140,Math.abs(top-end)+5);
+      return {s,kx,ky,ax,ay,boot,sandal,pants};
+    });
+  }
+
+  // Draw a rigid link from its rest registration to a solved joint pair.
+  link(c,paint,x,y,u,v,ax,ay,bx,by) {
+    const r=Math.atan2(by-ay,bx-ax);
+    const length=Math.hypot(bx-ax,by-ay)/Math.hypot(u-x,v-y);
+    c.save();c.translate(ax,ay);c.rotate(r);c.scale(length,1);
+    c.rotate(-Math.atan2(v-y,u-x));
+    c.translate(-x,-y);paint(c);c.restore();
+  }
+
+  leg(c,part,x,y,step,lift,roll) {
+    const {s,kx,ky,ax,ay,boot,sandal,pants}=part;
+    const hipX=s*7,hipY=-93;
+    const h=hipX+x,k=hipY+y;
+    const toe=ax+step,base=ay-lift;
+    const dx=toe-h,dy=base-k;
+    const dist=Math.max(1,Math.hypot(dx,dy));
+    const upper=Math.hypot(kx-hipX,ky-hipY);
+    const lower=Math.hypot(ax-kx,ay-ky);
+    const knee=Math.acos(clamp((dist*dist+upper*upper-lower*lower)/(2*dist*upper),-1,1));
+    const bend=Math.atan2(dy,dx)-s*Math.min(.68,knee);
+    const reach=(dist>upper+lower?dist*upper/(upper+lower):upper);
+    const jx=h+Math.cos(bend)*reach,jy=k+Math.sin(bend)*reach;
+    c.save();c.translate(toe,base);c.rotate(roll);c.translate(-ax,-ay);
+    sandal(c);c.restore();
+    c.save();c.translate(toe,base);c.rotate(Math.atan2(jy-base,jx-toe));
+    const length=Math.hypot(jx-toe,jy-base);
+    path(c,[-1,-7,length,-12,length,11,-1,8],"#322828","#20181a",1.2);
+    c.restore();
+    this.link(c,boot,kx,ky,ax,ay,jx,jy,toe,base);
+    this.link(c,pants,hipX,hipY,kx,ky,h,k,jx,jy);
+  }
+
+  arm(c,shoulderX,shoulderY,handX,handY,front) {
+    const mat=this.fabric,boss=this.boss;
+    const dx=handX-shoulderX,dy=handY-shoulderY;
+    const reach=Math.max(1,Math.hypot(dx,dy));
+    const upper=front?42:39,fore=front?44:42;
+    const angle=Math.atan2(dy,dx);
+    const flex=Math.acos(clamp((reach*reach+upper*upper-fore*fore)/(2*reach*upper),-.42,1));
+    const r=angle+Math.min(flex,1.55);
+    const length=Math.max(upper,reach*upper/(upper+fore));
+    const ex=shoulderX+Math.cos(r)*length,ey=shoulderY+Math.sin(r)*length;
+    const bone=Math.hypot(handY-ey,handX-ex);
+    c.save();c.translate(shoulderX,shoulderY);c.rotate(r);
+    const line=mat.ink;
+    path(c,[-7,-10,4,-15,length-6,-12,length+5,-7,length+5,10,length-14,14,6,15,-6,8],
+      mat.shadow,line,1.5);
+    path(c,[1,-12,length-8,-12,length-19,-5,length,-6,length-4,7,2,8],
+      front?mat.base:mat.shadow,line,.84);
+    path(c,[3,-10,length-25,-9,8,-6,14,3],mat.light);
+    c.restore();
+    if(front) {
+      c.save();c.translate(shoulderX,shoulderY);
+      c.rotate(r-(boss?1.93:1.48));c.translate(18,161);
+      this.sleeve(c);c.restore();
+    }
+    c.save();c.translate(ex,ey);c.rotate(Math.atan2(handY-ey,handX-ex));
+    const base=boss?"#292328":"#292628";
+    circle(c,0,0,9,base,line,1.25);
+    path(c,[-4,-8,6,-10,bone-1,-6,bone+1,6,3,10,-5,7],base,line,1.55);
+    path(c,[-2,-7,bone-2,-5,bone-5,0,7,-4,1,-1],boss?"#847058":"#575056");
+    for(let i=1;i<=6;i++){
+      const x=(bone-6)*i/7,y=9-.045*x;
+      path(c,[x-3,-y,x+3,0,x+1,y],null,boss?"#ac8250":"#12111a",1.1);
+      path(c,[x-2,-y,x+1,-3,x+1,1],null,boss?"#e0ba75":"#827972",.65);
+    }
+    if(!boss)path(c,[-3,-8,6,-8,4,8,-3,6],front?"#dfaa78":"#96573c",line,.9);
+    c.restore();
+  }
+
+  sword(c,pose) {
+    const [x,y,angle]=pose;
+    c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);
+    const steel=c.createLinearGradient(0,-5,0,4);
+    steel.addColorStop(0,"#413737");steel.addColorStop(.46,"#d5cbc0");
+    steel.addColorStop(.68,"#fffef5");steel.addColorStop(1,"#a8a5a2");
+    c.beginPath();c.moveTo(0,-4);
+    c.quadraticCurveTo(66,2,112,0);c.quadraticCurveTo(108,5,101,6);
+    c.quadraticCurveTo(68,9,0,3);c.closePath();
+    c.fillStyle=steel;c.fill();c.lineWidth=1.55;c.strokeStyle="#211916";c.stroke();
+    c.beginPath();c.moveTo(3,1);c.quadraticCurveTo(84,8,106,3);
+    c.lineWidth=1.37;c.strokeStyle="#ffffed";c.stroke();
+    path(c,[-49,-4,0,-4,0,4,-49,4],"#251a16","#100e0b",1.65);
+    for(let i=-48;i<0;i+=6)path(c,[i,0,i+3,-3,i+5,0,i+3,3],"#978155");
+    for(const k of [0,-48]){
+      const w=k?4.5:12;
+      c.beginPath();c.ellipse(k,0,k?2:4,w,0,0,Math.PI*2);
+      c.fillStyle="#865c2e";c.fill();c.strokeStyle="#21171b";c.lineWidth=1.6;c.stroke();
+      path(c,[k-2,-w+2,k+1,-3,k+2,4],null,"#fdde8f",1.25);
+    }
+    c.restore();
+  }
+
+  fist(c,x,y,angle,front) {
+    const shade=this.boss?"#645040":front?"#e7ae7b":"#be7d56";
+    c.save();c.translate(x,y);c.rotate(angle);
+    c.scale(front?1:.92,front?1:.92);
+    path(c,[-11,0,-10,-6,-5,-10,6,-8,10,-3,8,6,4,9,-5,8,-9,5],shade,"#211717",1.45);
+    for(let i=-7;i<=6;i+=4) {
+      path(c,[i-1,-5,i+2,-2,i+1,6,i-1,7],null,"#4c2c24",1.15);
+      path(c,[i-1,-5,i+1,-2,i,2],null,this.boss?"#e6cbae":"#ffdeb1",1.52);
+    }
+    path(c,[8,-5,10,-1,9,4,6,3,5,-1,1,-4],shade,"#422117",1);
+    c.restore();
+  }
+
+  draw(c,f,pose,game) {
+    const [gx,gy,angle,pitch,x,y]=pose;
+    const r=pitch*Math.PI/180,mat=this.fabric;
+    const k=f.gait||0;
+    const air=clamp(f.y/75,0,1);
+    c.save();c.scale(f.face,1);
+    for(const part of this.legs) {
+      const s=part.s;
+      const cycle=((f.stride||0)*.5+(s<0 ? .5 : 0)+.25+16)%1;
+      const swing=clamp((cycle-.5)*2,0,1);
+      const dash=f.pose==="dash"?Math.sin(Math.PI*clamp(f.time/.265,0,1)):0;
+      const stride=(cycle<.5?1-4*cycle:2*ease(swing)-1)*27*k;
+      const step=stride+(s<0?-(f.trailFoot||0):11*(f.leadFoot||0))+s*14*dash;
+      const lift=Math.sin(swing*Math.PI)*k+(s>0?f.leadFoot||0:0);
+      this.leg(c,part,x*.43,y,step+air*(s<0?51:-13),lift*14+air*(s<0?21:35),lift*.18+air*(s<0 ? .45 : -.2));
+    }
+    c.save();c.translate(x*.43,y-94);
+    c.rotate(r*.32);
+    path(c,[-29,0,-15,-15,20,-16,30,2,21,15,-19,15],"#211d21",mat.ink,1);
+    c.translate(0,94);this.sash(c);c.restore();
+    const ax=x,ay=y-104;
+    const point=(u,v)=>[ax+u*Math.cos(r)-v*Math.sin(r),ay+u*Math.sin(r)+v*Math.cos(r)];
+    const q=angle*Math.PI/180;
+    const hand=d=>[gx-d*Math.cos(q),gy-d*Math.sin(q)];
+    const first=hand(12),last=hand(31);
+    this.arm(c,...point(16,-49),...first,false);
+    c.save();c.translate(ax,ay);c.rotate(r);c.translate(0,104);
+    path(c,[-35,-146,-26,-166,2,-170,20,-151,21,-126,16,-110,13,-93,-10,-97,-30,-112],
+      mat.shadow,mat.ink,1.7);
+    path(c,[-33,-147,13,-131,17,-117,-17,-104,-29,-111],mat.base);
+    for(let i=0;i<6;i++){
+      const x=-30+i*6;
+      path(c,[x,-149+i*3,x+13,-126,x+20,-119,x+9,-125,x+11,-117,x+18,-111,x+8,-115],i%3?mat.shadow:mat.ink);
+      path(c,[x,-144+i*3,x+6,-127,x+14,-119],null,mat.light,.9);
+    }
+    path(c,[-29,-117,-10,-113,20,-147,17,-128,-4,-107],mat.shadow,mat.ink,1);
+    path(c,[-27,-116,-13,-114,18,-143,5,-126,-17,-110],mat.base);
+    path(c,[-26,-110,-8,-116,9,-120,18,-119,-7,-107],mat.light);
+    path(c,[-31,-113,-12,-109,19,-120,23,-113,17,-101,-6,-98,-32,-104],"#211b1d","#161114",1.5);
+    for(let i=0;i<4;i++)path(c,[-29,-111+i*2,-13,-108+i*2,18,-118+i*3],null,i===2?mat.trim:"#493736",1.1);
+    path(c,[-3,-107,5,-112,11,-105,1,-101],"#5a4140",mat.ink,1.25);
+    this.torso(c);
+    c.restore();
+    this.arm(c,...point(-16,-57),...last,true);
+    this.sword(c,pose);
+    this.fist(c,...first,q,false);
+    this.fist(c,...last,q,true);
+    c.restore();
+  }
+}
+
+"use strict";
+
 const FLOOR=729, SIZE=237;
 const TAU=Math.PI*2, ink="#1b1714", paper="#ffefd0", gold="#d3a75f";
 
@@ -2347,6 +2794,8 @@ class Illustration {
       panel:panel(images[sheets[0]],0,i)
     }));
     this.frames=[null,original("muhafiz",1)];
+    this.rigs=[...this.heroes.map(h=>h.frames),this.frames[1]].map((frames,i)=>new FighterRig(frames[0],i));
+    this.liveFrames=[0,1].map(()=>({el:surface(936,780),x:-234,y:-370,w:468,h:390}));
     this.panels=[null,panel(images.muhafiz,1)];
     this.select(0,0);
     this.warning=surface(720,140);
@@ -2380,6 +2829,7 @@ class Illustration {
   }
 
   select(hero,scene) {
+    this.hero=hero;
     this.frames[0]=this.heroes[hero].frames;
     this.panels[0]=this.heroes[hero].panel;
     this.back=this.scenes[scene];
@@ -2550,11 +3000,11 @@ class Illustration {
 
   // Fit a curved ribbon through the tip samples. Retain the actual endpoints
   // and use arc length to place the control point independently of refresh rate.
-  bladeTrail(c,side,f,game,n,x,y,angle) {
+  bladeTrail(c,side,f,game,n,x,y,angle,jointBlade) {
     const points=this.trails[side],now=this.clock;
     const span=f.action?.heavy || f.action?.arc==="power" ? .182 : .146;
     while(points.length && now-points[0].time>span)points.shift();
-    const blade=strokeGuide(side,f.action,n),t=f.time;
+    const blade=jointBlade||strokeGuide(side,f.action,n),t=f.time;
     const beat=f.action?f.action.age-f.action.lead:1;
     const active=(f.action && !f.action.bounced && beat>-.119 && beat<.118) ||
       (f.pose==="execute" && t>.123 && t<.39);
@@ -2609,8 +3059,28 @@ class Illustration {
     c.restore();
   }
 
-  drawFighter(c,f,game,side,n) {
-    const frame=this.frames[side][n];
+  // Compose at double resolution once per displayed pose. The shadow,
+  // reflection, damage flash and dash echoes all use these exact joints.
+  poseFrame(f,game,side,n) {
+    const pin=game.clash?.kind==="punish" && game.time-game.clash.at<.126 && !f.action;
+    const live=game.mode==="fight" && game.state!=="ready" && game.state!=="help" &&
+      f.body && !pin && !(f===game.p && game.time<game.kickUntil) &&
+      (["idle","guard","attack","prepare","swing","recover","retreat","repelled","hurt"].includes(f.pose)
+       || (f.pose==="dash" && n!==32) || f.opening==="perfect");
+    if(!live)return this.frames[side][n];
+    const frame=this.liveFrames[side],rig=this.rigs[side?3:this.hero];
+    const blend=game.freeze>0 || f.action?.started?0:this.lag;
+    if(frame.body===f.body && frame.blend===blend && frame.rig===rig)return frame;
+    const c=frame.el.getContext("2d");
+    c.setTransform(2,0,0,2,468,740);c.clearRect(-234,-370,468,390);
+    const pose=Kinetics.mix(f.body,f.prevBody,blend);
+    rig.draw(c,f,pose,game);
+    frame.body=f.body;frame.blend=blend;frame.rig=rig;
+    frame.line=Kinetics.blade(pose,f.face);
+    return frame;
+  }
+
+  drawFighter(c,f,game,side,n,frame) {
     const t=this.clock,phase=side?2.4:0;
     const contact=game.clash;
     const since=contact?game.time-contact.at:1;
@@ -2641,9 +3111,11 @@ class Illustration {
       lean-=f.face*recoil*(pushed ? .093 : .036);
     }
     const blend=locked || game.freeze>0 || f.action?.started ? 0 : this.lag;
+    const rig=frame.rig,jointBlade=frame.line;
+    if(rig){lean=0;shift=0}
     const x=f.x+shift+((f.prevX??f.x)-f.x)*blend;
-    const y=FLOOR-f.y-(locked?0:flow.lift)-((f.prevY??f.y)-f.y)*blend;
-    this.bladeTrail(c,side,f,game,n,x,y,lean);
+    const y=FLOOR-f.y-(locked || rig?0:flow.lift)-((f.prevY??f.y)-f.y)*blend;
+    this.bladeTrail(c,side,f,game,n,x,y,lean,jointBlade);
     c.save();
     c.translate(x,y);
     if(f.pose==="dash" && f.time<.24) {
@@ -2660,7 +3132,7 @@ class Illustration {
       if(t>.052 && t<.387) {
         for(let i=3;i>=1;i--) {
           c.globalAlpha=.31*(1-i/4);
-          const old=this.frames[0][t>.16 && i===1?28:27];
+          const old=rig?frame:this.frames[0][t>.16 && i===1?28:27];
           c.drawImage(old.el,old.x-i*41,old.y,old.w,old.h);
         }
         c.globalAlpha=1;
@@ -2683,7 +3155,7 @@ class Illustration {
       c.globalCompositeOperation="source-over";
       c.globalAlpha=1;
     }
-    if(n===0) {
+    if(n===0 && !rig) {
       const q=(t+phase)%5.4;
       if(q<.75) {
         const m=q/.75;
@@ -2694,7 +3166,7 @@ class Illustration {
       const left=f.action.lead-f.action.age;
       const peril=side && game.danger;
       const charged=f.action.name==="charge" || f.action.heavy;
-      const blade=BLADES[side][n];
+      const blade=jointBlade||BLADES[side][n];
       if(blade && (peril || charged || (side && left<=.154))) {
         const [hx,hy,tx,ty]=blade;
         const progress=ease(1-left/(peril ? .5 : .171));
@@ -2853,6 +3325,25 @@ class Illustration {
     label(c,text,x,y+1,22,tint,"center",1.4);
   }
 
+  dangerRange(c,game) {
+    const b=game.b,a=b.action;
+    if(!game.danger || b.pose!=="prepare" || !a || game.mode!=="fight")return;
+    const left=a.lead-a.age,alpha=ease((.55-left)/.145);
+    if(alpha<=0)return;
+    const reach=a.name==="sweep"?190:204;
+    const travel=a.committed===undefined?Math.min(a.travel,Math.max(0,game.distance-165)):a.travelLeft;
+    const end=Math.max(123,b.x-travel)-reach;
+    const w=b.x-end;
+    c.save();c.translate(end,FLOOR+11);
+    this.inkwork.sweep(c,this.inkwork.black,0,0,0,w,14,.68*alpha);
+    c.globalAlpha=alpha;
+    path(c,[0,0,w*.25,-4,w,0,w*.22,4],"#df2913");
+    path(c,[0,0,w*.2,-1.35,w*.94,0,w*.25,1.3],"#ffda88");
+    glint(c,0,0,19,"#f43a13");
+    path(c,[-5,0,0,-10,5,0,0,9],"#de2612","#ffe3ab",1.5);
+    c.restore();
+  }
+
   signals(c,game) {
     const {p,b}=game,t=this.clock;
     if (game.mode==="next") {
@@ -2926,11 +3417,13 @@ class Illustration {
     c.translate(-this.camera,-FLOOR);
     const {p,b}=game;
     const player=currentDrawing(p,game,this.meeting),boss=currentDrawing(b,game,this.meeting);
-    this.shadow(c,b,this.frames[1][boss]);
-    this.shadow(c,p,this.frames[0][player]);
+    const opponent=this.poseFrame(b,game,1,boss),hero=this.poseFrame(p,game,0,player);
+    this.shadow(c,b,opponent);
+    this.shadow(c,p,hero);
+    this.dangerRange(c,game);
     this.inkwork.behind(c,this.fx,this.reduceMotion.matches);
-    this.drawFighter(c,b,game,1,boss);
-    this.drawFighter(c,p,game,0,player);
+    this.drawFighter(c,b,game,1,boss,opponent);
+    this.drawFighter(c,p,game,0,player,hero);
     this.effects(c,dt);
     this.signals(c,game);
     c.restore();
